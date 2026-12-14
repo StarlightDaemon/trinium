@@ -25,7 +25,7 @@ if (-not (Test-Path -LiteralPath $profileDir)) {
     Write-Output "Existing profile found. Verify its ACL before enrollment."
 }
 $base = Join-Path $env:LOCALAPPDATA 'Programs\Trinium'
-$dest = Join-Path $base '1.0.0'
+$dest = Join-Path $base '1.1.0'
 [void][IO.Directory]::CreateDirectory($base)
 $stage = Join-Path $base ([guid]::NewGuid().ToString())
 New-Item -ItemType Directory -Path $stage -ErrorAction Stop | Out-Null

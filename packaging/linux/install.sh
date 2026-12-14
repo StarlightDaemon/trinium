@@ -8,7 +8,7 @@ umask 077
 src=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 base="$HOME/.local/lib/trinium"
 mkdir -p "$base"
-dest="$base/1.0.0"
+dest="$base/1.1.0"
 stage=$(mktemp -d "$base/.install.XXXXXXXX")
 trap 'if test -d "$stage"; then rm -f "$stage/git-credential-trinium" "$stage/triniumctl"; rmdir "$stage"; fi' EXIT
 install -m 0700 "$src/git-credential-trinium" "$src/triniumctl" "$stage/"

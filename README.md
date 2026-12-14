@@ -8,14 +8,14 @@ It is built for a small fleet of machines and coding agents that need to push to
 
 ## Status
 
-Version 1.0.0 is ready for a private pilot. **Production use is on hold** until the platform acceptance gates pass.
+Version 1.1.0 is ready for a private pilot. **Production use is on hold** until the platform acceptance gates pass.
 
 - Tested: the isolated Linux lab, including the lab with the real token plugin (gate 7); two gated runs against real GitHub with disposable test Apps and repositories (gates 8 and 10); a rebuild of the token plugin from source that reproduced the published binary (gate 9); and one pilot server on a VM with a virtual TPM.
 - Not tested: Windows at run time (the Windows client is compile-checked only), ARM hardware, and a full recovery drill on a fresh server. The platform acceptance gates 1 to 6 have not been run in full; the pilot server showed part of gates 1 and 2 only.
 - The pinned OpenBao 2.7.3 and token plugin v0.1.7 builds carry published Go advisories whose risk was accepted for the pilot only ([OL-007](docs/security/OL-007.md), [dependency inventory](docs/security/DEPENDENCIES.md)).
 - There is no CI yet, and packages are unsigned (SHA-256 digests only).
 
-[Current state](docs/CURRENT_STATE.md) says exactly what has run and what has not. The [release notes](docs/RELEASE-NOTES-1.0.md) and [release checklist](docs/RELEASE-CHECKLIST.md) list what is still open.
+[Current state](docs/CURRENT_STATE.md) says exactly what has run and what has not. The [release notes](docs/RELEASE-NOTES-1.1.md) and [release checklist](docs/RELEASE-CHECKLIST.md) list what is still open.
 
 ## How it works
 
@@ -77,7 +77,7 @@ Verify the OpenBao download with `scripts/verify-server.sh` and the plugin with 
 | If you are a coding agent asked to install, use or change Trinium | [AGENTS.md](AGENTS.md) |
 | Design and decisions | [design](docs/DESIGN.md), [decision records](docs/adr), [development specification](docs/DEVELOPMENT-SPEC.txt) |
 | Security | [security policy](SECURITY.md), [security assessment](docs/security/THREAT-MODEL.md), [dependency and license inventory](docs/security/DEPENDENCIES.md) |
-| Project records | [current state](docs/CURRENT_STATE.md), [open items](docs/OPEN-LOOPS.md), [release checklist](docs/RELEASE-CHECKLIST.md), [release notes](docs/RELEASE-NOTES-1.0.md) |
+| Project records | [current state](docs/CURRENT_STATE.md), [open items](docs/OPEN-LOOPS.md), [release checklist](docs/RELEASE-CHECKLIST.md), release notes for [1.1.0](docs/RELEASE-NOTES-1.1.md) and [1.0.0](docs/RELEASE-NOTES-1.0.md) |
 
 Trinium was developed privately before publication, and the public history starts from a single commit. The records say plainly where a review was done by an AI agent only and what has not been tested.
 

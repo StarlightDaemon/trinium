@@ -1,6 +1,6 @@
 # OpenBao server and credential administration
 
-This guide covers Trinium 1.0.0.
+This guide covers Trinium 1.1.0.
 
 > **Pilot host.** The pilot server is a dedicated VM on Proxmox with a virtual TPM ([ADR 0006](../adr/0006-pilot-host-proxmox-vm.md)); the [pilot server plan](PILOT-VM.md) fixes the VM settings, the order of these steps, who does each, and why the VM is kept out of Proxmox backups.
 

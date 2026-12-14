@@ -7,7 +7,7 @@ Every agent tool running under the enrolled account gets the same rights; Triniu
 <!-- BEGIN Trinium agent instructions -->
 ## Git and GitHub access on this machine (Trinium)
 
-Git here gets short-lived GitHub credentials from a helper called Trinium. You never see, ask for or handle a token. Use the full paths below; put `~/.local/lib/trinium/1.0.0` on PATH if `triniumctl` is not found.
+Git here gets short-lived GitHub credentials from a helper called Trinium. You never see, ask for or handle a token. Use the full paths below; put `~/.local/lib/trinium/1.1.0` on PATH if `triniumctl` is not found.
 
 **What you may do without asking:** fetch, pull, and push to your own branches. Never push to `main`: GitHub refuses it, and trying is a mistake to report, not to work around.
 

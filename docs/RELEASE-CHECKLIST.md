@@ -1,6 +1,6 @@
 # Release checklist toward Trinium 1.0
 
-Started 2026-12-11 from Trinium 0.4.0 plus later tests and tools. This list says what is done, what is decided and what is still open. The open ones are also tracked as OL-019 in the [open items](OPEN-LOOPS.md).
+Started 2026-12-11 from Trinium 0.4.0 plus later tests and tools. This list says what is done, what is decided and what is still open. The open ones are also tracked as OL-019 in the [open items](OPEN-LOOPS.md). On 2026-12-14 the version became 1.1.0 ([ADR 0007](adr/0007-version-1.1.0.md)): "1.0" below means the pilot-ready release the checklist was written for, and the first tag will be `v1.1.0`.
 
 The public repository starts from a single commit made on 2026-12-13; development before that was private. Nothing is tagged or released, no CI runs, and the packages are not signed.
 
@@ -46,7 +46,7 @@ The specification says Trinium must not be presented as production-ready until t
 | R3 | `tests/all.py` failure reporting | Run with a deliberately broken OpenBao: three lab steps reported FAIL, exit status 1 |
 | R4 | Vulnerability rescan before release (OL-017 asks for it) | Client: none. OpenBao 2.7.3: ten (was one). Plugin v0.1.7: seven. Recorded in [OL-007](security/OL-007.md#recheck-2026-12-11) and [dependencies](security/DEPENDENCIES.md) |
 | R5 | OL-007 recheck of OpenBao releases | No 2.7.x newer than 2.7.3 on 2026-12-11 |
-| R7 | Release notes | [RELEASE-NOTES-1.0.md](RELEASE-NOTES-1.0.md), finished apart from the date (set on tag day) |
+| R7 | Release notes | [RELEASE-NOTES-1.0.md](RELEASE-NOTES-1.0.md). Since 2026-12-14 the current notes are [RELEASE-NOTES-1.1.md](RELEASE-NOTES-1.1.md) (R23), finished apart from the date (set on tag day) |
 | R9 | Version 1.0.0 | `scripts/build.py`, both installers, README, client and server guides, dependency inventory. Rebuilt; `tests/all.py` passed every step and the client scan is clean (see [current state](CURRENT_STATE.md)). Fixed on the way: `tests/all.py` now ignores archives of other versions in `dist/` |
 | R10 | Go module path | `github.com/StarlightDaemon/trinium`, set before publication |
 | R14 | `SECURITY.md` | Added. Since 2026-12-13 it covers GitHub private vulnerability reporting, supported version, scope and accepted advisories |
@@ -63,15 +63,21 @@ The specification says Trinium must not be presented as production-ready until t
 | R21 | Runbook and dry runs | [PILOT-RUNBOOK.md](operators/PILOT-RUNBOOK.md): key custody, first-boot checks, daily care and the recovery cases. Dry runs against fixtures: `provision.py install --dry-run`; the firewall loader's apply path with a stand-in `nft`; `backup.sh` with a server error, a non-snapshot answer, a missing SHA256SUMS and an http address; and `tests/pilot_flow_test.py`, which chains the installed files end to end. The dry run found that nothing wrote `/etc/trinium/backup.conf`, so a first backup would have failed: `provision.py` now writes it, and the plan now installs the CA as `/etc/trinium/ca.pem` for `backup.sh`. Not rehearsed: any recovery section on a real VM |
 | R22 | Guided build sheet | [PILOT-BUILD-RUN.md](operators/PILOT-BUILD-RUN.md): eight steps, each with what the operator does and what is checked. The Debian installer image was verified against a checksum list signed by the Debian CD key (fingerprint checked against debian.org) |
 
-### Trusted copy of the 1.0.0 package digests
+### Done on 2026-12-14
 
-SHA-256 digests of the 1.0.0 packages built from this tree (two identical builds). No package has been published, so the table is for packages built from this commit: a change to any packaged file, which includes the operator guides and `deploy/openbao`, changes the digests.
+| ID | Item | Result |
+| --- | --- | --- |
+| R23 | Version 1.1.0 (OL-021) | The packages built from this tree no longer matched the 1.0.0 packages installed for the pilot, so the number changed ([ADR 0007](adr/0007-version-1.1.0.md)): `scripts/build.py`, both installers, README, `SECURITY.md`, the client, server and pilot guides, the standing-write snippet and the dependency inventory; new [release notes](RELEASE-NOTES-1.1.md). No program code changed. Rebuilt; `tests/all.py` passed every step with the real plugin (see [current state](CURRENT_STATE.md)). The client vulnerability scan was not repeated |
+
+### Trusted copy of the 1.1.0 package digests
+
+SHA-256 digests of the 1.1.0 packages built from this tree (two identical builds). No package has been published, so the table is for packages built from this commit: a change to any packaged file, which includes the operator guides and `deploy/openbao`, changes the digests.
 
 ```
-7ccc9c2bcac524680f4da489cfd31a27e1895ef133a2c8f98adb0579808b38f3  trinium-1.0.0-linux-amd64.tar.gz
-3f4a6b2b67fcb510c99bf20a77094cc9640c1e60b22647408da9c7dd6deee2fb  trinium-1.0.0-linux-arm64.tar.gz
-60988374f8c5b31018266f58e3f44cb1dc24bf3455aceb05fee9dc69709e77e6  trinium-1.0.0-openbao-deployment.tar.gz
-ee1f243e088e1cf33369e33c92b50680add605750ff408aa89624b4f6e3bea15  trinium-1.0.0-windows-amd64.zip
+e3a672ecff58dd1bb0dc45130f53fc3cf37a8a489a373c45f4d0a5165daa4faf  trinium-1.1.0-linux-amd64.tar.gz
+47b0e6ba5ee8180840d797e7e23de1b8de0141177bf0b3dd2812086069027228  trinium-1.1.0-linux-arm64.tar.gz
+cb4bbce7ab63de059c75026a1cdb4ebb27b6a69c98c20629e2ad0069b4177619  trinium-1.1.0-openbao-deployment.tar.gz
+abb04ef1c5e2ed0118c7b29750ed5b2fc0d1cacab06abe31e1ed17c726de51c3  trinium-1.1.0-windows-amd64.zip
 ```
 
 ### Release work still open
@@ -97,11 +103,11 @@ ee1f243e088e1cf33369e33c92b50680add605750ff408aa89624b4f6e3bea15  trinium-1.0.0-
 | D11 | Human sign-off on the gate 9 plugin review (OL-008) | **Open.** The review so far is by an AI agent only |
 | D12 | Notifier (OL-012, OL-014) | **Open, optional for the pilot:** whether to run a real ntfy server |
 | D13 | Platform gates 1 to 6 (OL-006) | **Open, needed for production only:** which gates apply beyond the pilot set (PILOT-VM.md section 6), and targets for them |
-| D14 | The `v1.0.0` tag | **Open** |
+| D14 | The first tag: `v1.1.0` since 2026-12-14, before that `v1.0.0`, which will not be made | **Open** |
 
 ### What the 1.0 tag still waits for
 
-Under option A the tag waits only for the decision to tag (D14). The source was published on 2026-12-13 with no tag, no release and no packages. D8 (CI) and D9 (signing and publishing packages) were to be decided again before any public release; they are still open and need a decision before packages are published. The other open parts of OL-019 (the split-route run, the plugin review sign-off, the pilot recovery drill) do not hold the tag.
+Under option A the tag, now `v1.1.0`, waits only for the decision to tag (D14). The source was published on 2026-12-13 with no tag, no release and no packages. D8 (CI) and D9 (signing and publishing packages) were to be decided again before any public release; they are still open and need a decision before packages are published. The other open parts of OL-019 (the split-route run, the plugin review sign-off, the pilot recovery drill) do not hold the tag.
 
 ### Preconditions for a pilot
 
@@ -127,7 +133,7 @@ A pilot server was built on 2026-12-12 and 2026-12-13 on a VM with a virtual TPM
 
 ## 3. Tag-day order
 
-1. The version is already 1.0.0 (R9). Rebuild twice, run `python3 -I tests/all.py --bao <verified bao> --plugin <verified plugin>` and keep its output.
+1. The version is 1.1.0 (R23). Rebuild twice, run `python3 -I tests/all.py --bao <verified bao> --plugin <verified plugin>` and keep its output.
 2. Rescan the client and the server and plugin binaries with govulncheck. A finding beyond those accepted under D2 on 2026-12-11 needs a new decision.
 3. Finalize the release notes, including the "not verified" list.
-4. Create the `v1.0.0` tag (D14) and publish packages and digests (D9).
+4. Create the `v1.1.0` tag (D14) and publish packages and digests (D9).

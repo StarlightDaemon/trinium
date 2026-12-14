@@ -1,6 +1,6 @@
 # Trinium 1.0.0 release notes
 
-Release date: to be filled in on tag day. Not yet tagged or released; the source was published on 2026-12-13. 1.0 is a pilot-ready release, as decided on 2026-12-11 ([ADR 0005](adr/0005-pilot-release.md)).
+Release date: none. 1.0.0 was never tagged or released. It is the build the first pilot server was made from on 2026-12-12, and [1.1.0](RELEASE-NOTES-1.1.md) replaces it ([ADR 0007](adr/0007-version-1.1.0.md)). The source was published on 2026-12-13. 1.0 is a pilot-ready release, as decided on 2026-12-11 ([ADR 0005](adr/0005-pilot-release.md)).
 
 ## Status
 
@@ -16,7 +16,7 @@ Trinium gives Git on a machine or OS account a repository-specific HTTPS credent
 - **0.2** GitHub App tokens minted per Git operation through the `openbao-plugin-secrets-github` plugin; permission sets per repository and level; standing access; access requests (`triniumctl request`) and operator approval (`scripts/grants.py`) with OpenBao itself ending windows.
 - **0.3** Windows of 5 minutes to 24 hours; `triniumctl wait` and `request --wait`; `triniumctl doctor`; split routes that give fetches only read tokens and pushes the write level; server bootstrap and machine onboarding (`scripts/bootstrap.py`); Linux ARM64 packages; a paste-ready instruction block for coding agents.
 - **0.4** `triniumctl exec` runs one command with a GitHub API token at one level (`ci`, `logs`, `pr`, `issues`) and ends the session when the command stops; a read-only request notifier for ntfy.
-- **1.0** Clear message when the request rate limit is reached; grant and revocation history (`grants.py history`); upkeep guide; credential-free health check with a timer; one command that runs every local check (`tests/all.py`); lab checks for a sealed and an uninitialized server and for per-address request limits; the notifier warns when a role's request queue grows large (`queue_warn`); `SECURITY.md`. For the pilot server, a dedicated Proxmox VM with a virtual TPM ([plan](operators/PILOT-VM.md)): `scripts/provision.py` (checks and file layout), a host firewall with `scripts/github-egress.py` (outbound HTTPS to GitHub's published API ranges only), local snapshot pruning in `backup.sh`, and `scripts/snapshot-pull.py` for an off-host copy that does not trust the server. These were tested locally, and the provisioning, firewall and backup parts were then used to build the pilot server. Added on 2026-12-13 after that build, and tested locally only: `scripts/admin-session.py` with a server-only admin listener in `server.hcl`, the `merge` API level, and the pull request tool `scripts/trinium-pr.py`.
+- **1.0** Clear message when the request rate limit is reached; grant and revocation history (`grants.py history`); upkeep guide; credential-free health check with a timer; one command that runs every local check (`tests/all.py`); lab checks for a sealed and an uninitialized server and for per-address request limits; the notifier warns when a role's request queue grows large (`queue_warn`); `SECURITY.md`. For the pilot server, a dedicated Proxmox VM with a virtual TPM ([plan](operators/PILOT-VM.md)): `scripts/provision.py` (checks and file layout), a host firewall with `scripts/github-egress.py` (outbound HTTPS to GitHub's published API ranges only), local snapshot pruning in `backup.sh`, and `scripts/snapshot-pull.py` for an off-host copy that does not trust the server. These were tested locally, and the provisioning, firewall and backup parts were then used to build the pilot server. What was added after that build is in the [1.1.0 notes](RELEASE-NOTES-1.1.md).
 
 ## Upgrading from 0.4
 
@@ -26,12 +26,11 @@ Server: from the 1.0.0 deployment archive,
 
 - add the two history paths to the running approver policy, leaving the rest of it as it is: read it with `bao policy read approver`, add the two `trinium/data/history/*` and `trinium/metadata/history/*` blocks exactly as they appear in `deploy/openbao/approver.example.hcl` (`create` and `read` on data, `list` on metadata, nothing else), and write it back with `bao policy write approver <file>`. Do not replace the policy with the example: a policy you narrowed would lose its narrowing;
 - set the request limit: `bao write sys/quotas/rate-limit/trinium-requests 'path=trinium/data/requests/*' rate=6 interval=1m` (6 per minute per client address, which is per machine unless machines share an address; see the [server guide](operators/SERVER.md#limit-the-request-queue));
-- optionally, to use `scripts/admin-session.py` where no administrator login exists, add the second `listener` block (loopback only, port 8210) from `deploy/openbao/server.hcl` to the running configuration and restart the service; never bind it to a LAN address;
 - optionally install the health check on another host: `scripts/health.py` with `trinium-health.service`, `trinium-health.timer` and a configuration based on `health.example.json`.
 
 If the notifier runs, its 1.0 version adds a field to its state file; to roll the notifier back to 0.4.0, delete its state file first (every pending request is then announced once more). Before and after the change, run the checks in the [upkeep guide](operators/UPKEEP.md#before-any-change-run-the-checks) and `triniumctl doctor` on a client. OpenBao stays at 2.7.3 and the plugin at v0.1.7.
 
-Packages are not signed for the pilot. Compare `sha256sum <file>` with the digest table in the [release checklist](RELEASE-CHECKLIST.md#trusted-copy-of-the-100-package-digests); do not rely on a `SHA256SUMS` file that came with the packages.
+Packages are not signed for the pilot, and no 1.0.0 package was published. The digest table in the [release checklist](RELEASE-CHECKLIST.md#trusted-copy-of-the-110-package-digests) is for 1.1.0; do not rely on a `SHA256SUMS` file that came with the packages.
 
 ## Verified
 

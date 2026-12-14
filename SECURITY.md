@@ -2,11 +2,11 @@
 
 ## Status
 
-Trinium 1.0 is a pilot release. Production use is on hold until the platform acceptance gates pass; see the [release checklist](docs/RELEASE-CHECKLIST.md) and [ADR 0005](docs/adr/0005-pilot-release.md).
+Trinium 1.1.0 is a pilot release. Production use is on hold until the platform acceptance gates pass; see the [release checklist](docs/RELEASE-CHECKLIST.md) and [ADR 0005](docs/adr/0005-pilot-release.md).
 
 ## Supported versions
 
-Only the current 1.0 line (the `main` branch) receives fixes; nothing is tagged or released yet. Earlier versions (0.x) were development versions and are not supported.
+Only the current version (1.1.0, the `main` branch) receives fixes; nothing is tagged or released yet. Version 1.0.0 was never released and is replaced by 1.1.0. Earlier versions (0.x) were development versions and are not supported.
 
 ## Reporting a vulnerability
 

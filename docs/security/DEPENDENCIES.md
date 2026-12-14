@@ -2,7 +2,7 @@
 
 | Component | Pinned or observed version | Role |
 | --- | --- | --- |
-| Trinium | 1.0.0 | Local Go client, packaging and operational source. MPL-2.0. |
+| Trinium | 1.1.0 | Local Go client, packaging and operational source. MPL-2.0. |
 | Go | 1.27.5 linux/amd64 compiler, standard library 1.27.5 | CGO disabled, GOAMD64 v1, no VCS stamping. Official Linux archive SHA-256 `174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91`. Go BSD license and vendored notices accompany every client package. |
 | golang.org/x/sys | v0.50.0 | Direct module. BSD-3-Clause. Linux file-descriptor/filesystem checks and Windows DPAPI bindings. Content and module hashes are pinned in go.sum. |
 | OpenBao | v2.7.3 linux/amd64, commit 0439ef5812538733afb277b4445a54706edc1db7 | External server and CLI. MPL-2.0 core, separately distributed upstream dependencies. See the signed-manifest-listed archive SBOM. |

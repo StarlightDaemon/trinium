@@ -1,6 +1,6 @@
 # ADR 0005 — Trinium 1.0 as a pilot-ready release
 
-Accepted on 2026-12-11. The planned pilot host changed on 2026-12-12 from a small ARM board without a TPM to a VM with a virtual TPM ([ADR 0006](0006-pilot-host-proxmox-vm.md)); the decisions below are unchanged. Decisions recorded from the [release checklist](../RELEASE-CHECKLIST.md). [ADR 0004](0004-app-tokens-and-grants.md) and the [design](../DESIGN.md) remain in force; this record changes no behaviour.
+Accepted on 2026-12-11. The planned pilot host changed on 2026-12-12 from a small ARM board without a TPM to a VM with a virtual TPM ([ADR 0006](0006-pilot-host-proxmox-vm.md)); the decisions below are unchanged. Since 2026-12-14 the current version is 1.1.0 ([ADR 0007](0007-version-1.1.0.md)), pilot-ready in the same sense. Decisions recorded from the [release checklist](../RELEASE-CHECKLIST.md). [ADR 0004](0004-app-tokens-and-grants.md) and the [design](../DESIGN.md) remain in force; this record changes no behaviour.
 
 ## Context
 
