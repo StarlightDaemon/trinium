@@ -1,0 +1,9 @@
+{
+  "address": "https://bao.example.internal:8200",
+  "ca_file": "/etc/trinium/ca.pem",
+  "cert_warn_days": 14,
+  "max_clock_skew": 30,
+  "expected_version": "2.7.3",
+  "backup_dir": "/var/lib/trinium-snapshots",
+  "backup_max_age_hours": 26
+}

@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Trinium backup
+
+[Timer]
+OnCalendar=daily
+Persistent=yes
+RandomizedDelaySec=10m
+
+[Install]
+WantedBy=timers.target

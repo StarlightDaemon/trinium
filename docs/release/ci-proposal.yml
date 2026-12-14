@@ -1,0 +1,43 @@
+# PROPOSAL ONLY (release checklist item R13). Not active: GitHub runs workflows only from
+# .github/workflows/. Whether to enable it is an open decision in the release checklist. Drafted 2026-12-11, never run.
+#
+# Runs the Go checks and two reproducible builds on GitHub's hosted runner. The OpenBao
+# labs are left out: they need the signature-verified OpenBao and plugin binaries, which
+# stay a local step (tests/all.py). Actions are pinned to full commit SHAs.
+name: checks
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  go:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+      GOFLAGS: -mod=readonly
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: "1.27.5" # scripts/build.py refuses any other version
+          cache: false
+      - run: go mod verify
+      - name: gofmt
+        run: test -z "$(gofmt -l .)"
+      - run: GOOS=linux GOARCH=amd64 go vet ./...
+      - run: GOOS=windows GOARCH=amd64 go vet ./...
+      - run: GOOS=linux GOARCH=arm64 go vet ./...
+      - run: go test -race -count=1 ./...
+      - name: two builds, identical
+        run: |
+          python3 -I scripts/build.py
+          (cd dist && sha256sum -- *.tar.gz *.zip) > "$RUNNER_TEMP/first.sha256"
+          python3 -I scripts/build.py
+          (cd dist && sha256sum -- *.tar.gz *.zip) | diff "$RUNNER_TEMP/first.sha256" -
+      - name: vulnerability scan
+        run: go run golang.org/x/vuln/cmd/govulncheck@v1.10.0 ./...

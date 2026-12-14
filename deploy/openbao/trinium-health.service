@@ -1,0 +1,40 @@
+# Probe the Trinium OpenBao server (scripts/health.py), once per timer tick.
+# Run it on a host other than the server, so an outage of that host is noticed.
+# Install health.py as /usr/local/lib/trinium/health.py (root-owned, 0644) and
+# the configuration as /etc/trinium/health.json (root-owned, 0644). It holds no
+# secret: the check uses no credential. The account has no login and no home:
+#   useradd --system --no-create-home --shell /usr/sbin/nologin trinium-health
+# Exit status 1 (warnings) and 2 (failure) both mark the unit failed, so
+# `systemctl --failed` and the journal show them. Add OnFailure= to be told.
+[Unit]
+Description=Check the Trinium OpenBao server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=trinium-health
+Group=trinium-health
+UMask=0077
+ExecStart=/usr/bin/python3 -I /usr/local/lib/trinium/health.py --config /etc/trinium/health.json
+TimeoutStartSec=1min
+LimitCORE=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

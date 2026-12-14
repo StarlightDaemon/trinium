@@ -1,0 +1,12 @@
+[Unit]
+Description=Trinium: refresh GitHub API address ranges daily
+
+# The ranges are first loaded whenever nftables.service starts or reloads
+# (nftables-trinium-egress.conf); this timer only keeps them current.
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=30min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

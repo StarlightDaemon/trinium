@@ -1,0 +1,11 @@
+[Unit]
+Description=Trinium: daily off-host snapshot copy
+
+# The server's backup runs daily with up to 10 minutes' delay; pull a few hours later.
+[Timer]
+OnCalendar=*-*-* 04:20:00
+RandomizedDelaySec=20min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

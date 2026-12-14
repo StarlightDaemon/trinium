@@ -1,0 +1,11 @@
+# Gate 10 test workflow. Add it to the disposable test repository as
+# .github/workflows/gate10.yml through the GitHub web editor. It needs no secrets.
+name: gate10
+on: [pull_request]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "trinium-gate10-marker"

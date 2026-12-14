@@ -1,0 +1,31 @@
+# On the off-host machine that keeps the copies, not on the server.
+# /etc/trinium/snapshot-pull.conf sets SOURCE=trinium-pull@trinium.home.arpa,
+# KEY=/etc/trinium/snapshot-pull.key (root:trinium-pull, mode 0640) and
+# KNOWN_HOSTS=/etc/trinium/snapshot-pull.known_hosts (the server's host key, checked
+# against the fingerprint read on the server's console). Copies go to
+# /var/lib/trinium-snapshots (group trinium-pull, mode 0750); add the health check's
+# account to the trinium-pull group and point its backup_dir there.
+[Unit]
+Description=Trinium: copy server snapshots off the host
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=trinium-pull
+Group=trinium-pull
+EnvironmentFile=/etc/trinium/snapshot-pull.conf
+StateDirectory=trinium-snapshots
+StateDirectoryMode=0750
+ExecStart=/usr/bin/python3 -I /usr/local/lib/trinium/snapshot-pull.py --source ${SOURCE} --dest /var/lib/trinium-snapshots --ssh-key ${KEY} --known-hosts ${KNOWN_HOSTS}
+UMask=0027
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+LockPersonality=yes
+LimitCORE=0

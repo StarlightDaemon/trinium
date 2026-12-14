@@ -1,0 +1,15 @@
+# Trinium operator guides
+
+- [Client installation, enrollment, app routes, access requests, `wait`, `doctor`, split routes, migration, upgrade and removal](CLIENT.md)
+- [Pilot server plan: a dedicated VM on Proxmox with a virtual TPM, who does each step](PILOT-VM.md)
+- [Pilot VM build, guided run sheet: what the operator clicks or runs and pastes back, step by step](PILOT-BUILD-RUN.md)
+- [Pilot server runbook: first boot, daily care, recovery, who holds which key](PILOT-RUNBOOK.md)
+- [Server installation, credential registration, GitHub App and plugin setup, revocation, health and backup](SERVER.md)
+- [Approving, granting and ending access windows for short-lived tokens](APPROVALS.md)
+- [Paste-ready instructions for a coding agent on how to get push access](AGENTS-SNIPPET.md)
+- [The same for a repository with standing write, a protected main branch and merge after approval](AGENTS-SNIPPET-STANDING.md)
+- [Corrections from the first pilot build, 2026-12-13](PILOT-BUILD-CORRECTIONS.md)
+- [Upkeep calendar, upgrades of the plugin, OpenBao and the client](UPKEEP.md)
+- [Isolated restore, seal rotation, emergency recovery and rollback](RECOVERY.md)
+- [Deferred gate procedures and production pilot checklist](ACCEPTANCE.md)
+- [Gate 10 run sheet: testing API access against real GitHub with a disposable App and repository](GATE10-RUN.md)

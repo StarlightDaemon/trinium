@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for new Trinium access requests every minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00
+RandomizedDelaySec=15s
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target

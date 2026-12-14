@@ -1,0 +1,667 @@
+OBJECTIVE
+
+Develop a secure, maintainable, cross-platform
+credential integration package using OpenBao
+as the central machine secrets backend.
+
+The initial use case is centralized Git
+authentication for programming agents running
+on Windows and Linux.
+
+Do not build a new secrets-management platform
+when established tooling satisfies requirements.
+
+Deliver a complete, tested implementation rather
+than merely a prototype or architecture proposal.
+
+
+1. ESTABLISHED PRODUCT DECISIONS
+
+The following operator decisions are governing:
+
+- Dedicated Linux VM for the central service.
+- Private LAN access only.
+- Single server with tested backups.
+- Machine-level or OS-account-level identities.
+- Existing agent harness approvals govern pushes.
+- Automatic protected unsealing after reboot.
+- Git credentials are the initial product scope.
+- Architecture must support future secret types.
+- Open-source core without mandatory subscription.
+- Windows and Linux client support.
+- No mandatory dependency on an AI provider.
+- No persistent plaintext credential storage.
+
+OpenBao is the selected central backend.
+
+Initial GitHub authentication uses fine-grained
+personal access tokens.
+
+Future compatibility must accommodate Forgejo,
+Gitea, GitLab and other HTTPS Git providers.
+
+Personal password and MFA management remain
+outside this product.
+
+
+2. PREFLIGHT AND TECHNICAL RESEARCH
+
+Verify the exact repository, working directory,
+execution environment and available tools.
+
+Inspect repository-local instructions.
+
+Research current primary documentation,
+supported releases, security advisories,
+licenses and existing implementations.
+
+Evaluate:
+
+- OpenBao stable release and supported APIs.
+- KV v2 secret storage.
+- Integrated Raft storage.
+- TLS certificate authentication.
+- AppRole authentication.
+- OpenBao Agent and OpenBao Proxy.
+- Existing Vault/OpenBao Git credential helpers.
+- Linux secure machine-key storage.
+- Windows secure machine-key storage.
+- Protected automatic unseal mechanisms.
+- Backup, restoration and upgrade procedures.
+
+Reuse maintained upstream components wherever
+they meet the requirements.
+
+Prefer the smallest viable implementation.
+
+Record material research findings and upstream
+sources in architecture decision records.
+
+Do not implement custom cryptography.
+
+
+3. SYSTEM ARCHITECTURE
+
+Use OpenBao for:
+
+- Encrypted secret storage.
+- Authentication.
+- Authorization.
+- Access policies.
+- Secret versioning.
+- Audit logging.
+- Administrative UI and CLI.
+- Backup and restoration facilities.
+
+Prefer an on-demand Git credential helper.
+
+Introduce OpenBao Agent or Proxy only where
+it provides a demonstrated operational benefit.
+
+Do not develop a custom background daemon,
+credential server or proxy without documented
+evidence that existing components are
+insufficient.
+
+Go is the preferred implementation language
+for any necessary custom client.
+
+Alternative implementation choices are
+permitted when justified by documented
+security, portability and maintenance benefits.
+
+
+4. SERVER DEPLOYMENT PACKAGE
+
+Produce reproducible deployment configuration
+for a dedicated Linux VM.
+
+Include:
+
+- OpenBao installation and configuration.
+- Dedicated unprivileged service account.
+- Native service management.
+- Integrated Raft storage.
+- Mandatory TLS.
+- Private network binding and firewall guidance.
+- Least-privilege operator administration.
+- KV v2 initialization.
+- Machine authentication configuration.
+- Repository-specific access policies.
+- Protected audit configuration.
+- Health and availability monitoring.
+- Backup scheduling.
+- Restoration procedures.
+- Upgrade and rollback procedures.
+
+Never use OpenBao development mode for an
+operational deployment.
+
+Do not retain root credentials for routine use.
+
+Initialization and recovery material must be
+handled through protected operator procedures.
+
+
+5. AUTOMATIC PROTECTED UNSEAL
+
+Research and validate an automatic unseal
+solution appropriate for a dedicated Linux VM.
+
+Preferred candidate:
+
+Native OpenBao seal mechanism backed by
+independently protected key material, potentially
+using systemd credentials and a TPM or vTPM.
+
+Do not assume the target hypervisor supports
+a trustworthy virtual TPM.
+
+Do not store an unprotected seal key alongside
+the encrypted vault database.
+
+Explicitly document:
+
+- Protection against offline disk theft.
+- Protection against copied VM storage.
+- Hypervisor and host trust assumptions.
+- Key availability after reboot.
+- Key rotation.
+- Disaster recovery.
+- Failure behavior.
+
+Preserve independently protected recovery
+material sufficient to restore the seal
+mechanism and the encrypted database.
+
+Recovery shares alone are insufficient when
+an automatic unseal key has been lost.
+
+Demonstrate unattended restart recovery in an
+isolated supported environment.
+
+If protected automatic unseal cannot be
+demonstrated, report the production blocker.
+
+Do not silently downgrade to plaintext
+unseal keys or manual-only recovery.
+
+
+6. CLIENT IDENTITY AND ENROLLMENT
+
+Prefer certificate-based machine authentication.
+
+Support AppRole as a documented fallback if
+the preferred approach is operationally
+unsuitable.
+
+Use established certificate and OS security
+facilities rather than developing a custom CA.
+
+Provide secure enrollment, identity assignment,
+renewal and revocation procedures.
+
+Private authentication keys should be generated
+locally where practical and remain protected
+on the enrolled client.
+
+Bind each identity to explicitly authorized
+repository credential paths.
+
+Use short-lived, minimally scoped OpenBao
+authentication tokens.
+
+Avoid unnecessary persistent vault-token
+storage and revoke session tokens when
+practical.
+
+Validate identity revocation and expiration.
+
+Revoking an identity must account for existing
+authentication sessions and issued tokens.
+
+Document that processes sharing an operating
+system account may share credential authority.
+
+Do not claim independent agent isolation
+unless it is actually demonstrated.
+
+
+7. SECRET ORGANIZATION AND POLICIES
+
+Design a deterministic credential namespace
+supporting:
+
+- Provider.
+- Hostname and applicable port.
+- Repository owner or namespace.
+- Repository identity.
+- Authentication username or account.
+- Credential type.
+
+Support multiple repository providers without
+hard-coding GitHub-specific behavior into the
+general credential-routing architecture.
+
+Use explicit, default-deny server-side policies.
+
+Ordinary clients must not receive:
+
+- Unrestricted secret listing.
+- Administrative privileges.
+- Policy modification privileges.
+- Unassigned repository credentials.
+- Access to unrelated personal secrets.
+- Arbitrary secret write permissions.
+
+Limit historical credential retention.
+
+Treat provider-side revocation as mandatory
+for compromised or superseded credentials.
+
+Never assume deletion from OpenBao invalidates
+a credential at its originating provider.
+
+
+8. GIT CREDENTIAL HELPER
+
+Implement the official Git credential-helper
+protocol.
+
+Handle get, store and erase operations according
+to upstream Git semantics.
+
+The initial client is retrieval-only.
+
+Store and erase operations must not mutate
+OpenBao secrets or persist local PATs.
+
+Require exact, configured authentication
+context matching.
+
+Validate:
+
+- HTTPS protocol.
+- Hostname and port.
+- Repository path.
+- Configured account or username.
+- Explicit credential mapping.
+
+Define canonicalization rules and reject
+ambiguous, malformed or unexpected inputs.
+
+Do not allow untrusted Git credential input
+to construct arbitrary vault endpoints,
+filesystem paths or secret namespaces.
+
+Enable repository-path-specific matching
+through credential.useHttpPath.
+
+For managed contexts, reset inherited
+credential helper chains as necessary.
+
+Fail closed when the intended credential
+cannot be retrieved.
+
+Do not fall back to unrelated user credentials,
+interactive prompts or plaintext storage.
+
+Do not disrupt unrelated unmanaged repositories.
+
+Validate TLS certificates and server identity.
+
+Do not disable TLS verification.
+
+Reject or safely constrain unexpected redirects.
+
+Never forward vault authentication credentials
+or Git PATs to an unauthorized destination.
+
+Apply bounded request timeouts and safe retry
+behavior.
+
+No persistent client-side PAT cache by default.
+
+Secrets may appear only in the process memory
+and protocol channels required for authentication.
+
+Never log, trace or print secrets except where
+the Git credential protocol itself requires
+credential output to its intended consumer.
+
+Ensure diagnostics remain useful without
+exposing secret values.
+
+Git's standard credential protocol permits
+an authorized caller to obtain the credential.
+Do not represent this implementation as
+secretless brokering.
+
+
+9. OPERATOR ADMINISTRATION
+
+Reuse OpenBao's native administrative facilities.
+
+Provide documented procedures and minimal
+supporting tooling for:
+
+- Initial setup.
+- Client enrollment.
+- Repository credential registration.
+- Permission assignment.
+- Credential replacement.
+- Identity revocation.
+- Credential expiration reporting.
+- Audit inspection.
+- Backup and restoration.
+- Emergency access recovery.
+
+Use secure interactive credential entry.
+
+Never require secrets in command-line arguments,
+AI prompts, shell history or tracked files.
+
+Support optional credential expiration metadata.
+
+Proposed warning intervals are 30, 14 and
+7 days before expiration.
+
+Distinguish operator-entered expiration metadata
+from provider-verified expiration information.
+
+Do not assume GitHub PAT rotation is automatic.
+
+
+10. PLATFORM PACKAGING
+
+Deliver native Windows and Linux clients.
+
+Include installation, configuration, upgrade
+and removal procedures.
+
+Use standard platform locations and protected
+file permissions.
+
+Ensure installations do not overwrite unrelated
+Git settings or personal credential managers.
+
+Provide repository-specific configuration and
+reversible migration procedures.
+
+Preserve explicit fetch and publication remotes
+where the operator's repository uses them.
+
+Produce reproducible builds and dependency
+inventories.
+
+Provide artifact checksums and a documented
+integrity-verification procedure.
+
+Use maintained dependencies and pin appropriate
+versions.
+
+
+11. AGENT HARNESS INTEGRATION
+
+Support ordinary Git commands executed from:
+
+- Local Codex on Linux.
+- Local Codex on Windows.
+- Local Claude Code on Linux.
+- Local Claude Code on Windows.
+- Remote sessions executing on those machines.
+- Other compatible Git execution environments.
+
+Preserve existing operator approval workflows.
+
+Do not modify or circumvent sandbox boundaries,
+command approval or network access controls.
+
+Provider-hosted cloud environments should
+retain supported native authentication unless
+a separately approved integration is required.
+
+Do not expose the private LAN vault publicly
+to accommodate hosted agents.
+
+Distinguish actual harness compatibility
+testing from inferred standard Git compatibility.
+
+
+12. SECURITY AND THREAT MODEL
+
+Protect against:
+
+- Unauthorized repository credential retrieval.
+- Credential exposure through logs or files.
+- Network interception.
+- Misconfigured credential routing.
+- Accidental credential persistence.
+- Unauthorized secret enumeration.
+- Stolen encrypted backups.
+- Expired or revoked identities.
+- Dependency and supply-chain vulnerabilities.
+
+Explicitly acknowledge residual risks:
+
+- Compromised authorized clients can potentially
+  extract and reuse retrieved PATs.
+- Shared OS accounts are shared trust boundaries.
+- Harness approval is not independent
+  provider-enforced push authorization.
+- A compromised central server may expose
+  multiple credentials.
+- Single-server deployment is not HA.
+
+Do not claim stronger security than the
+implementation and evidence establish.
+
+Use standard security libraries.
+
+Perform dependency vulnerability scanning,
+static analysis and adversarial input testing.
+
+Document unresolved security findings.
+
+
+13. VALIDATION AND ACCEPTANCE
+
+Use synthetic credentials and isolated
+test environments initially.
+
+Required positive tests:
+
+- Secure server startup.
+- Machine enrollment.
+- Authorized credential retrieval.
+- Correct repository routing.
+- Noninteractive Linux Git authentication.
+- Noninteractive Windows Git authentication.
+- Central credential replacement.
+- Identity renewal.
+- Protected automatic restart recovery.
+- Backup and isolated restoration.
+
+Required negative tests:
+
+- Unauthorized repository.
+- Unauthorized identity.
+- Expired identity.
+- Revoked identity.
+- Expired or invalid provider credential.
+- Incorrect hostname or account.
+- Malformed credential-helper input.
+- Ambiguous repository paths.
+- Invalid TLS certificate.
+- Unexpected redirects.
+- Unavailable vault.
+- Unavailable audit destination.
+- Missing seal material.
+- Unintended credential-helper fallback.
+- Accidental plaintext persistence.
+- Credential leakage through diagnostics.
+
+Verify that standard Git operations succeed
+against an isolated authenticated Git server.
+
+Demonstrate real platform behavior where
+the required environments are available.
+
+Cross-compilation alone is not Windows
+runtime verification.
+
+Do not claim tests passed if they were not run.
+
+Actual GitHub pushes, production credentials,
+external mutations and infrastructure deployment
+require separate operator authorization.
+
+Prepare a production pilot procedure without
+executing it.
+
+
+14. REQUIRED DELIVERABLES
+
+Deliver:
+
+- Complete maintainable source code, if needed.
+- Reproducible build configuration.
+- Linux installation package.
+- Windows installation package.
+- OpenBao deployment templates.
+- Secure enrollment procedures.
+- Repository policy examples.
+- Credential lifecycle tooling.
+- Automated test suites.
+- Dependency and license inventory.
+- Security assessment.
+- Architecture decision records.
+- Operator installation guide.
+- Backup and recovery guide.
+- Troubleshooting guide.
+- Upgrade and removal guide.
+- Migration and rollback procedures.
+- Production pilot acceptance checklist.
+
+Use repository-native instructions and state
+documentation consistent with the project's
+established conventions.
+
+Do not embed credentials or secret recovery
+material in documentation.
+
+
+15. NON-GOALS
+
+Do not build:
+
+- A new cryptographic vault.
+- A custom encryption algorithm.
+- A custom identity platform.
+- An unnecessary web dashboard.
+- A mobile application.
+- An AI-powered authorization system.
+- A mandatory persistent client daemon.
+- A public-facing credential endpoint.
+- A full general-purpose homelab security suite.
+- A secretless network proxy in the initial release.
+
+Preserve extensibility for future GitHub Apps,
+additional Git providers and other secret types
+without implementing speculative features.
+
+
+16. EXECUTION STRATEGY
+
+Work autonomously through these milestones:
+
+A. Research and reuse assessment.
+B. Architecture and threat-model finalization.
+C. Isolated OpenBao server implementation.
+D. Cross-platform credential integration.
+E. Enrollment and administration tooling.
+F. Packaging and installation.
+G. Security and integration testing.
+H. Recovery and operational documentation.
+I. Final evidence reconciliation.
+
+Do not stop merely because a milestone finishes.
+
+Continue through the full authorized assignment
+unless a security blocker, missing capability
+or ungranted authority boundary requires a hold.
+
+Revise implementation details when evidence
+supports a better solution.
+
+Record material decisions and their rationale.
+
+Do not silently change operator-approved
+product requirements or accepted risk boundaries.
+
+
+17. AUTHORITY AND STOP CONDITIONS
+
+Development authority, once explicitly granted,
+covers repository-local implementation,
+research, builds and isolated tests.
+
+No implicit authority exists for:
+
+- Production infrastructure provisioning.
+- Real credential enrollment.
+- Existing secret modification.
+- Existing deploy-key retirement.
+- Remote repository writes.
+- Commits or pushes unless granted separately.
+- Merges.
+- Releases or publication.
+- Production deployment.
+- Destructive operations.
+- Changes to agent security controls.
+
+Stop and report if:
+
+- The target repository is ambiguous.
+- A required security boundary cannot be met.
+- Real credentials are required for further work.
+- Protected automatic unseal cannot be validated.
+- Required platform verification is unavailable.
+- A critical unresolved vulnerability is found.
+- Additional authority is necessary.
+
+Preserve Report-and-Hold at every ungranted
+boundary.
+
+
+18. FINAL RETURN CONTRACT
+
+Return exactly four primary sections:
+
+1. Decisions made
+2. Decisions deferred
+3. Critical issues
+4. Changes and verification
+
+Include:
+
+- Actual implementation architecture.
+- Exact dependencies and versions.
+- Repository paths and modified files.
+- Build artifacts.
+- Test commands and actual results.
+- Windows and Linux verification evidence.
+- Security findings and residual risks.
+- Outstanding production prerequisites.
+- Installation and recovery instructions.
+
+Distinguish implemented, tested, committed,
+pushed, released and deployed states.
+
+The assignment is complete when all feasible
+authorized deliverables are produced and
+verified, with remaining blockers explicitly
+documented.
+
+Do not represent the product as production-ready
+while mandatory acceptance gates remain unmet.

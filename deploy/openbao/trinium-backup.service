@@ -1,0 +1,22 @@
+[Unit]
+Description=Save a verified local Trinium Raft snapshot
+After=trinium-openbao.service
+
+[Service]
+Type=oneshot
+User=trinium-backup
+Group=trinium-snapshots
+Environment=CONFIGURATION_DIRECTORY=/etc/trinium
+EnvironmentFile=/etc/trinium/backup.conf
+LoadCredentialEncrypted=tls-key:/etc/credstore.encrypted/trinium-backup-key
+StateDirectory=trinium-backups
+# Group-readable so the trinium-pull account (member of trinium-snapshots) can copy snapshots off the host.
+StateDirectoryMode=0750
+ExecStart=/bin/sh /usr/local/lib/trinium/backup.sh
+UMask=0077
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+LimitCORE=0
+MemorySwapMax=0

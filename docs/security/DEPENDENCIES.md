@@ -1,0 +1,23 @@
+# Dependency and license inventory
+
+| Component | Pinned or observed version | Role |
+| --- | --- | --- |
+| Trinium | 1.0.0 | Local Go client, packaging and operational source. MPL-2.0. |
+| Go | 1.27.5 linux/amd64 compiler, standard library 1.27.5 | CGO disabled, GOAMD64 v1, no VCS stamping. Official Linux archive SHA-256 `174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91`. Go BSD license and vendored notices accompany both packages. |
+| golang.org/x/sys | v0.50.0 | Direct module. BSD-3-Clause. Linux file-descriptor/filesystem checks and Windows DPAPI bindings. Content and module hashes are pinned in go.sum. |
+| OpenBao | v2.7.3 linux/amd64, commit 0439ef5812538733afb277b4445a54706edc1db7 | External server and CLI. MPL-2.0 core, separately distributed upstream dependencies. See the signed-manifest-listed archive SBOM. |
+| openbao-plugin-secrets-github | v0.1.7, Linux amd64 release binary SHA-256 `89547a1893b7f1cc2ff21f3d8db0f7db5ea3751e664139e6312a6fc98f67e213` | External OpenBao secrets plugin from github.com/rknightion/openbao-plugin-secrets-github. Apache-2.0. Fork of martinbaillie/vault-plugin-secrets-github ported to the OpenBao SDK. Runs on the server, holds the GitHub App private key and mints installation tokens for app routes. Not needed for PAT-only deployments. Third-party, single maintainer, first release 2026-08-07, this version 2026-12-06. |
+| Git | 2.47.3, Debian 1:2.47.3-0+deb13u1 | External client, GPL-2.0. Windows uses a separately installed Git for Windows. |
+| systemd | 257.13-1~deb13u1 | External Linux service and credential tools. Upstream uses predominantly LGPL-2.1-or-later. |
+| Windows DPAPI | System crypt32.dll | OS component under the installed Windows license. No additional vendor service or subscription. |
+| Python | 3.13.5 | Standard library only for packaging, Linux registrar, access approval tool and isolated lab. PSF license. |
+| OpenSSL | 3.5.9, Debian 3.5.9-1~deb13u1 | External lab certificate tools. Apache-2.0. |
+| curl | 8.14.1, Debian 8.14.1-2+deb13u7 | External backup HTTPS client, curl license. Backup additionally uses POSIX shell, coreutils, grep, gzip and tar. |
+| govulncheck | golang.org/x/vuln v1.10.0 | Development only, Go BSD license. |
+| PowerShell | 7.7.0 Linux x64 | Development-only syntax validation of Windows scripts. MIT. |
+| Ruff | 0.14.14 | Development-only Python formatting and linting. MIT. |
+| ShellCheck | 0.10.0 | Development only, GPL-3.0. |
+
+The upstream OpenBao archive SBOM SHA-256 is `a226cd32a47d04c3099d99bc75692bdf1c78fef82841bcaa8f0539903bda1a54`. Use `scripts/verify-server.sh` with the upstream files before unpacking the server. Use `scripts/verify-plugin.sh` with the plugin's release binary before installing it; the same digest goes into the plugin catalog entry. The plugin's releases carry a GitHub build-provenance attestation and no cosign signature. The attestation has not been verified here. A rebuild from commit `cfef0ec8` with the release flags reproduced the digest exactly on 2026-12-10 (gate 9), so the binary is a pure function of the reviewed source and the pinned Go toolchain. The plugin's own Go dependencies are not part of this inventory and were not scanned as a binary here. The review findings are in the [security assessment](THREAT-MODEL.md#plugin-assessment). Re-run scans against a current vulnerability database before every pilot or build. A digest protects integrity only when the expected digest itself is authenticated. Compare Trinium's package digests with the table in the [release checklist](../RELEASE-CHECKLIST.md). [Plugin release](https://github.com/rknightion/openbao-plugin-secrets-github/releases/tag/v0.1.7) · [OpenBao release and SBOM](https://github.com/openbao/openbao/releases/tag/v2.7.3) · [Go downloads](https://go.dev/dl/) · [x/sys module](https://pkg.go.dev/golang.org/x/sys@v0.50.0)
+
+Scans of 2026-12-11 with govulncheck 1.10.0: the client source (Linux and Windows) has no findings. The pinned OpenBao 2.7.3 executable has ten findings ([OL-007](OL-007.md#recheck-2026-12-11)). The pinned token plugin v0.1.7 (built with Go 1.27.4) has seven: the four Go 1.27.4 standard-library advisories, two in golang.org/x/net 0.62.0 (GO-2026-7051, GO-2026-7052) and GO-2026-5932 (the unmaintained golang.org/x/crypto/openpgp package is linked in). The plugin's fork has a release candidate v0.1.8-rc.1 (2026-12-11); a stable 0.1.8 would need gate 9 repeated before adoption. Decided on 2026-12-11: accept the risk of these advisories for the private pilot, and check again before production. This covers the OpenBao and plugin findings listed here.

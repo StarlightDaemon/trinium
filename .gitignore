@@ -1,0 +1,19 @@
+# Local build and test outputs
+/bin/
+/dist/
+/coverage.out
+*.test
+__pycache__/
+*.pyc
+
+# Local credentials and key material
+.env
+.env.*
+.git-credentials
+.netrc
+.bao-token
+.vault-token
+*.key
+*.pem
+*.p12
+*.pfx

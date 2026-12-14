@@ -1,0 +1,49 @@
+# Announce new Trinium access requests (scripts/notify.py), once per timer tick.
+# Install notify.py as /usr/local/lib/trinium/notify.py (root-owned, 0644) and
+# the configuration as /etc/trinium/notify.json (root:trinium-notify, 0640).
+# The account has no login and no home:
+#   useradd --system --no-create-home --shell /usr/sbin/nologin trinium-notify
+# The client key is a systemd credential, never a readable file:
+#   systemd-creds encrypt --name=client-key notify.key \
+#     /etc/credstore.encrypted/trinium-notify-key
+# Without a TPM the credential is sealed with the host key only, so it guards
+# against copying the file elsewhere, not against root on this host.
+[Unit]
+Description=Announce new Trinium access requests
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=trinium-notify
+Group=trinium-notify
+UMask=0077
+StateDirectory=trinium-notify
+StateDirectoryMode=0700
+LoadCredentialEncrypted=client-key:/etc/credstore.encrypted/trinium-notify-key
+# The ntfy access token, matching token_file in notify.json. If the topic needs
+# no token, remove this line and token_file together.
+LoadCredentialEncrypted=ntfy-token:/etc/credstore.encrypted/trinium-notify-ntfy-token
+ExecStart=/usr/bin/python3 -I /usr/local/lib/trinium/notify.py --config /etc/trinium/notify.json
+TimeoutStartSec=5min
+LimitCORE=0
+MemorySwapMax=0
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+CapabilityBoundingSet=
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6

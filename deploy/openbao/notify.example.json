@@ -1,0 +1,13 @@
+{
+  "address": "https://bao.example.internal:8200",
+  "ca_file": "/etc/trinium/ca.pem",
+  "cert_file": "/etc/trinium/notify.pem",
+  "key_file": "/run/credentials/trinium-notify.service/client-key",
+  "cert_role": "trinium-notify",
+  "notify_url": "https://ntfy.example.internal/trinium-requests",
+  "notify_ca_file": "/etc/trinium/ntfy-ca.pem",
+  "token_file": "/run/credentials/trinium-notify.service/ntfy-token",
+  "state_file": "/var/lib/trinium-notify/state.json",
+  "hourly_limit": 6,
+  "queue_warn": 50
+}

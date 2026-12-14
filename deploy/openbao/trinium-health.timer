@@ -1,0 +1,9 @@
+[Unit]
+Description=Check the Trinium OpenBao server every five minutes
+
+[Timer]
+OnCalendar=*-*-* *:00/5:00
+RandomizedDelaySec=30s
+
+[Install]
+WantedBy=timers.target

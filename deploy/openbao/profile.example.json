@@ -1,0 +1,10 @@
+{
+  "address": "https://bao.example.internal:8200",
+  "role": "build-linux",
+  "auth": "cert",
+  "protection": "os",
+  "routes": [
+    {"provider":"github","host":"github.com","path":"example/project.git","username":"x-access-token","type":"app","access":["write","read"],"standing":["read"],"fetch":["read"]},
+    {"provider":"forgejo","host":"git.example.internal","path":"example/tools.git","username":"build-account"}
+  ]
+}
