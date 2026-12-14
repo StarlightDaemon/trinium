@@ -1,6 +1,6 @@
 # Trinium 0.4 design: short-lived tokens with approval
 
-Status: design, 2026-12-09, revised after two independent reviews (design and plugin source) the same day. Version 0.3.0 adds minute-length windows, `wait`, `doctor`, split routes and a `linux-arm64` client; they are described in the sections they change and were checked by Go unit tests and the loopback lab only. GitHub API access through `triniumctl exec` (section 5.6, decided 2026-12-10) adds the `api` profile field and four API levels; it was checked by Go unit tests and the loopback lab, and against real GitHub in gate 10 on 2026-12-11 ([current state](CURRENT_STATE.md)). The [development specification](DEVELOPMENT-SPEC.txt) still governs. This document describes the whole kit after the change and is the contract between its parts. [ADR 0004](adr/0004-app-tokens-and-grants.md) records the decision and the alternatives.
+Status: design, 2026-12-09, revised after two independent reviews (design and plugin source) the same day. Version 0.3.0 adds minute-length windows, `wait`, `doctor`, split routes and a `linux-arm64` client; they are described in the sections they change and were checked by Go unit tests and the loopback lab only. GitHub API access through `triniumctl exec` (section 5.6, decided 2026-12-10) adds the `api` profile field and four API levels; it was checked by Go unit tests and the loopback lab, and against real GitHub in gate 10 on 2026-12-11 ([current state](CURRENT_STATE.md)). A fifth API level, `merge`, was added on 2026-12-13 and has been tested locally only. Version 1.0.0 does not change this design. The [development specification](DEVELOPMENT-SPEC.txt) still governs. This document describes the whole kit after the change and is the contract between its parts. [ADR 0004](adr/0004-app-tokens-and-grants.md) records the decision and the alternatives.
 
 ## 1. What changes and why
 
@@ -46,7 +46,7 @@ example.project.git.write.05fd132a159b
 
 The hash removes ambiguity between paths such as `a.b/c` and `a/b.c`. The level matches `^[a-z][a-z0-9]{0,15}$`. Both the Go client and the Python tool compute this name; a shared test vector keeps them equal.
 
-Default permissions per level, overridable when the set is defined: `read` is `contents=read,metadata=read`; `write` is `contents=write,metadata=read`. Four API levels have defaults too, listed in section 5.6. A set always names exactly one installation and one repository.
+Default permissions per level, overridable when the set is defined: `read` is `contents=read,metadata=read`; `write` is `contents=write,metadata=read`. Five API levels have defaults too, listed in section 5.6. A set always names exactly one installation and one repository.
 
 `R` below is the `role` value in the client profile: the certificate role name, or the RoleID for AppRole. A profile with app routes must use a lower-case role that does not start with `trinium-grant`, because OpenBao lower-cases policy names.
 
@@ -136,7 +136,7 @@ A failed `profile`, `identity`, `server` or `login` check ends the run, so the l
 
 | Command | Effect |
 | --- | --- |
-| `define --route N [--level L] --installation ID [--role R] [--permissions k=v,...]` | Checks the installation belongs to the repository owner, writes the permission set for a profile route, reads it back, and records the role as eligible for it. Without `--level` it defines every level of the route that has default permissions (`read`, `write`, `ci`, `logs`, `pr`, `issues`) after one confirmation, and lists the others as skipped. `--permissions` requires `--level`. |
+| `define --route N [--level L] --installation ID [--role R] [--permissions k=v,...]` | Checks the installation belongs to the repository owner, writes the permission set for a profile route, reads it back, and records the role as eligible for it. Without `--level` it defines every level of the route that has default permissions (`read`, `write`, `ci`, `logs`, `pr`, `issues`, `merge`) after one confirmation, and lists the others as skipped. `--permissions` requires `--level`. |
 | `pending` | Lists requests per role with server-side creation time. |
 | `approve ROLE ID [--for 30m\|2h \| --hours N]` | Validates the request, shows the stored permission set from the server, asks for confirmation, records the grant and rewrites `trinium-grant.ROLE`. Deletes the request. |
 | `deny ROLE ID` | Deletes the request. |
@@ -205,13 +205,14 @@ API levels are ordinary permission sets with other permission lists. The mount, 
 | `logs` | `actions=read`, `metadata=read` | Workflow logs and artifacts. Opt-in per repository: CI logs can contain secrets, and GitHub says redaction in logs is not guaranteed. |
 | `pr` | `pull_requests=write`, `metadata=read` | Open, edit, comment on, label and review pull requests. It has no `contents` permission, because the pull request endpoints do not need it. |
 | `issues` | `issues=write`, `metadata=read` | Open, edit and label issues. |
+| `merge` | `contents=write`, `pull_requests=write`, `metadata=read` | Merge a pull request once GitHub's rules allow it (added 2026-12-13). It can also push, because merging needs `contents=write`. Opt-in per repository, and only where GitHub enforces a review rule on the default branch; the [approver's guide](operators/APPROVALS.md#api-levels) states the rule. |
 
 Decisions (2026-12-10):
 
 - No level carries Actions write, checks or statuses write, or `workflows`. Anyone with write access can set a commit status, so statuses or checks write would let an agent report its own pass; Actions write can re-run, cancel and dispatch workflows and delete logs; changing files under `.github/workflows` needs `workflows`.
-- `pr` needs an approved window until a test against real GitHub shows that a `pr` token cannot merge or enable auto-merge. Only then may it become standing. `ci` and `issues` have no such condition; `logs` is opt-in per repository.
+- `pr` needs an approved window by default. The condition for letting it become standing was a test against real GitHub showing that a `pr` token cannot merge or enable auto-merge. Gate 10 showed that on 2026-12-11, so standing `pr` is now the owner's decision. `ci` and `issues` have no such condition; `logs` is opt-in per repository.
 - One GitHub App carries every level, rather than a second App being added. It needs, in addition to Contents and Metadata: Pull requests (read and write), Checks (read), Commit statuses (read), Actions (read) and Issues (read and write). A token can never exceed what its permission set names, but a compromised server holds the App key and so exposes all of these across every installed repository.
-- Every repository given a `write` level must protect its main branch on GitHub with required human review. A token with `contents=write` can merge a pull request through the API and can push to the default branch unless protection prevents it. Trinium does not check that setting.
+- Every repository given a `write` or `merge` level must protect its main branch on GitHub with required human review. A token with `contents=write` can merge a pull request through the API and can push to the default branch unless protection prevents it. Trinium does not check that setting.
 
 Limits:
 
@@ -231,7 +232,7 @@ Ending the session, exactly:
 - If the server does not confirm the end, `exec` prints a warning. The token then lasts until the session expires.
 - A forced kill of `triniumctl` itself (SIGKILL, a harness's hard timeout, power loss) skips the cleanup. The token then lasts until the session expires, and the command may keep running with it.
 - For a host other than github.com, `exec` also sets `GH_ENTERPRISE_TOKEN` and `GITHUB_ENTERPRISE_TOKEN`, which the GitHub CLI reads for such hosts.
-- The token has no `contents` permission, so Git operations the GitHub CLI performs itself (pushing a branch in `gh pr create`, `gh pr checkout`) will fail. Push with `git` first.
+- Except at the `merge` level, the token has no `contents` permission, so Git operations the GitHub CLI performs itself (pushing a branch in `gh pr create`, `gh pr checkout`) will fail. Push with `git` first.
 - The machine identity stays open in memory for the command's run time, not for seconds as on the Git path.
 - The Git and API lists are separated by the client. Someone who can edit the profile can move a level between them; they could already ask Git for that level, so this grants nothing new.
 
@@ -244,21 +245,21 @@ Ending the session, exactly:
 - During a write window any process under that account can mint write tokens, not only the agent that asked. A split route keeps ordinary Git operations from receiving them but does not stop a process that asks the helper for the push levels.
 - The server now needs outbound HTTPS to the GitHub API. Inbound access stays private.
 - The App private key and, for the life of each lease, the minted tokens are stored encrypted in OpenBao. A compromised server exposes the App's whole installation scope. Install the App only on repositories agents should reach.
-- The plugin is young third-party code (first release August 2026, current release three days old at review). It is pinned by digest and must pass review and the acceptance gates before production. See the open objectives.
+- The plugin is young third-party code (first release August 2026, current release three days old at review). It is pinned by digest and must pass review and the acceptance gates before production. See OL-008 in the [open items](OPEN-LOOPS.md).
 - A client can write unlimited requests, and a client using `wait` or `--wait` makes one short login every 15 seconds while it waits. The tool shows at most 50 per role and can purge a queue. A rate-limit quota on the request path bounds the rate.
 - A Git operation that needs to authenticate again after `token_ttl` fails. Raise `token_ttl` (up to GitHub's one hour) for very large transfers.
 - Revocation at GitHub is best effort. If GitHub is unreachable OpenBao retries a few times and then gives up, leaving the token valid until GitHub's own expiry.
 - The plugin serves `info` and `metrics` without authentication. `metrics` shows installation IDs and mint counts. Keep the API on the private network and block that path where it matters.
-- Each Git operation leaves a session token and lease in OpenBao until they expire. Withdrawing a machine means revoking more accessors than in 0.1. Batch tokens would avoid the stored session but cannot be revoked individually; that option is untested and recorded as an open objective.
+- Each Git operation leaves a session token and lease in OpenBao until they expire. Withdrawing a machine means revoking more accessors than in 0.1. Batch tokens would avoid the stored session but cannot be revoked individually; that option was considered and not adopted (OL-010, closed 2026-12-11).
 - Pushes made with an installation token are attributed to the App. Commit authorship still comes from Git configuration.
-- API access through `exec` widens the App and adds the limits in section 5.6: the token is readable by the command and by same-account processes while it runs, any program may be run, and a `write` token can merge unless the repository's main branch requires human review.
+- API access through `exec` widens the App and adds the limits in section 5.6: the token is readable by the command and by same-account processes while it runs, any program may be run, and a `write` or `merge` token can merge unless the repository's main branch requires human review.
 
 ## 7. Compatibility
 
 - 0.1 profiles load unchanged. PAT routes keep inline authentication and the 45-second session lifetime does not apply to them because no session is created.
 - The KV namespace for PATs is unchanged.
 - Version is now 0.4.0. Packages install side by side with earlier versions. (1.0.0, 2026-12-11, adds no change of design; see [ADR 0005](adr/0005-pilot-release.md).)
-- A profile with an `api` field needs a client that knows the field; older clients reject unknown fields. The `exec` command and the four API defaults exist only in clients and operator tools of this version.
+- A profile with an `api` field needs a client that knows the field; older clients reject unknown fields. The `exec` command and the API defaults exist only in clients and operator tools of this version.
 - A 0.2 profile loads unchanged under 0.3; `fetch` is optional. `grants.py` accepts version 1 (`hours`) and version 2 (`minutes`) request records, so 0.2 clients keep working against 0.3 operator tools. A 0.3 client writes version 2 records, which a 0.2 `grants.py` refuses, so upgrade the operator station first.
 - Client archives exist for `linux-amd64`, `linux-arm64` (for ARM64 hosts) and `windows-amd64`. `scripts/verify-plugin.sh` also knows the arm64 plugin digest. That digest comes only from the publisher's checksum list; it has not been rebuilt or run.
 
@@ -270,4 +271,4 @@ Ending the session, exactly:
 - Lab with the pinned plugin and a loopback stand-in for the GitHub API (`--plugin`): real minting, leases and revocation at session expiry.
 - 0.3: Go unit tests for the `fetch` rules, push-user matching, the push refusal, the managed Git block, the request record and the `doctor` health check; lab checks for one-step `define`, minute-length windows, `wait`, `doctor` and the split route (real Git against a fixture server, real OpenBao). Split routes and `doctor` have not been run against GitHub. The `linux-arm64` client is built but not tested on arm64.
 - API access: Go unit tests for the `api` field rules, the environment given to the command and the one-level mint; lab checks (stand-in mount) for `routes` and `policy` output, one-step `define` of four levels, the clean environment, exit status passed on, refusal without a window, refusal of Git and unknown levels, the helper ignoring API levels and `TRINIUM_LEVEL`, and the audit log and client files holding no token; and the lab with the real plugin against a stand-in GitHub API, which showed the permission request for `pr` and the upstream revocation when the command ended. Against real GitHub and with the `gh` tool, API access was run in gate 10 of the [acceptance checklist](operators/ACCEPTANCE.md) on 2026-12-11 ([current state](CURRENT_STATE.md)). Nothing has been run on Windows.
-- Acceptance gate on GitHub itself with a test App and a disposable repository, under separate authorization.
+- Acceptance gate on GitHub itself with a test App and a disposable repository, under separate authorization. Passed as gate 8 (2026-12-10) and gate 10 (2026-12-11); see [current state](CURRENT_STATE.md).

@@ -3,9 +3,13 @@
 # License, v. 2.0. If a copy of the MPL was not distributed with this
 # file, You can obtain one at https://mozilla.org/MPL/2.0/.
 
-"""Run every local Trinium check in one go: Go checks, two builds compared, and the labs from the built packages.
+"""Run every local Trinium check in one go: Go checks, tool tests, two builds compared, and the labs.
 
-Local and loopback only. Nothing here contacts GitHub or a live server.
+The packaged, plugin and bootstrap labs run the built packages; the notifier lab and the
+bootstrap tool itself run from the source tree. Nothing here contacts GitHub or a live
+server: the tests use loopback sockets only. (Go downloads the one module dependency first
+if it is not in the module cache yet.) A test that had to leave part of itself out, because
+a tool such as nft or sshd is not installed, is listed as partly skipped.
 Put the pinned Go compiler first on PATH, then from the source root:
 
     python3 -I tests/all.py --bao <openbao binary> [--plugin <token plugin binary>] [--out <folder>]
@@ -54,6 +58,7 @@ def main():
     plugin = str(args.plugin.resolve()) if args.plugin else None
     env = dict(os.environ, PYTHONDONTWRITEBYTECODE="1")
     results = []
+    partly = []
 
     def note(name, state, detail=""):
         results.append((name, state))
@@ -64,7 +69,11 @@ def main():
         done = subprocess.run(command, env=dict(env, **(extra or {})), stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         (out / f"{name}.txt").write_bytes(done.stdout)
         good = done.returncode == 0 and (check is None or check(done.stdout))
-        note(name, "ok" if good else "FAIL", f"({time.monotonic() - began:.0f} s)")
+        # A test that could not run part of itself says so on a line starting "note:".
+        notes = [line.decode(errors="replace") for line in done.stdout.splitlines() if line.startswith(b"note:")]
+        if good and notes:
+            partly.append(name)
+        note(name, "ok" if good else "FAIL", f"({time.monotonic() - began:.0f} s)" + "".join("; " + n for n in notes))
         return good
 
     step("go-version", ["go", "version"])
@@ -75,7 +84,14 @@ def main():
     step("vet-linux-arm64", ["go", "vet", "./..."], {"GOOS": "linux", "GOARCH": "arm64"})
     step("go-test-race", ["go", "test", "-race", "-count=1", "./..."])
 
-    tracked = subprocess.run(["git", "ls-files", "*.py", "*.sh"], capture_output=True, text=True).stdout.split()
+    try:
+        tracked = subprocess.run(["git", "ls-files", "*.py", "*.sh"], capture_output=True, text=True).stdout.split()
+    except OSError:
+        tracked = []
+    if not tracked:
+        # Not a Git checkout (an unpacked archive, say): take the files from the source folders.
+        tracked = sorted(str(p.relative_to(ROOT)) for folder in ("deploy", "packaging", "scripts", "tests")
+                         for p in (ROOT / folder).rglob("*") if p.suffix in (".py", ".sh"))
     try:
         for name in (n for n in tracked if n.endswith(".py")):
             ast.parse(Path(name).read_text(), name)
@@ -83,11 +99,12 @@ def main():
     except SyntaxError as exc:
         note("python-syntax", "FAIL", str(exc))
     shell = [n for n in tracked if n.endswith(".sh")]
-    if shutil.which("shellcheck") and shell:
+    if shutil.which("shellcheck"):
         step("shellcheck", ["shellcheck", *shell])
     else:
         note("shellcheck", "SKIP", "(shellcheck not installed)")
 
+    step("git-context", ["sh", "tests/git-context.sh"])
     step("egress-test", [sys.executable, "-I", "tests/egress_test.py"])
     step("backup-test", [sys.executable, "-I", "tests/backup_test.py"])
     step("pull-sshd-test", [sys.executable, "-I", "tests/pull_sshd_test.py"])
@@ -135,6 +152,8 @@ def main():
     print(f"\noutputs: {out}")
     if skipped:
         print("skipped: " + ", ".join(skipped))
+    if partly:
+        print("partly skipped (see the note on each line above): " + ", ".join(partly))
     print("FAILED: " + ", ".join(failed) if failed else "all steps passed")
     return 1 if failed else 0
 

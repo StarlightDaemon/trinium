@@ -2,7 +2,7 @@
 # .github/workflows/. Whether to enable it is an open decision in the release checklist. Drafted 2026-12-11, never run.
 #
 # Runs the Go checks and two reproducible builds on GitHub's hosted runner. The OpenBao
-# labs are left out: they need the signature-verified OpenBao and plugin binaries, which
+# labs are left out: they need the verified OpenBao and plugin binaries, which
 # stay a local step (tests/all.py). Actions are pinned to full commit SHAs.
 name: checks
 on:

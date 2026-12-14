@@ -19,9 +19,10 @@ package (docs/operators/PILOT-VM.md, steps 3.1, 3.3 and 3.6).
              server, backup and firewall-update units, backup.sh,
              github-egress.py, and the firewall and backup examples under
              /etc/trinium for review; with --pull-key, the snapshot pull
-             account's key, limited to one read-only command. Writes a file only if it is missing or
-             already identical; a different existing file stops the run before
-             anything is written. Enables and starts nothing.
+             account's key, limited to one read-only command. Writes a file
+             only if it is missing or already identical; a different existing
+             file stops the run before anything is written. Enables and starts
+             nothing.
              With --root, everything goes under that folder instead of /, and
              the account commands are printed instead of run (for testing).
 

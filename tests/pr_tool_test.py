@@ -8,7 +8,9 @@
 The script is loaded with its API address pointed at a loopback server. Checked: open asks
 the owner for a review and prints the approval link; merge is refused without an approval
 of the latest commit and when the approval is for an older commit; an approved head is
-merged pinned to that commit; a redirect is not followed, so the token goes nowhere else.
+merged pinned to that commit; a decision on a second page of reviews counts; a redirect is
+not followed, so the token goes nowhere else; a route on another host is refused before any
+request is made.
 """
 
 import contextlib
@@ -20,6 +22,7 @@ import os
 from pathlib import Path
 import sys
 import threading
+import urllib.parse
 
 sys.dont_write_bytecode = True
 
@@ -59,7 +62,9 @@ class Api(http.server.BaseHTTPRequestHandler):
         elif self.path == "/repos/owner/project/pulls/7":
             self.reply(200, {"head": {"sha": STATE["head"]}, "title": "A change", "state": "open", "merged": False})
         elif self.path.startswith("/repos/owner/project/pulls/7/reviews"):
-            self.reply(200, STATE["reviews"])
+            query = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            page, per = int(query.get("page", ["1"])[0]), int(query.get("per_page", ["30"])[0])
+            self.reply(200, STATE["reviews"][(page - 1) * per:page * per])
         elif self.path == "/repos/owner/project/pulls/8":
             self.send_response(302)
             self.send_header("Location", "http://127.0.0.1:%d/steal" % STATE["elsewhere"])
@@ -137,9 +142,37 @@ def main():
     assert code == 0 and STATE["merged"] == {"sha": STATE["head"], "merge_method": "merge"}, (text, STATE["merged"])
     print("PASS an approved latest commit is merged, pinned to that commit")
 
+    # 101 reviews: the owner's approval is on the first page, a later "changes requested" on the second.
+    STATE["merged"] = None
+    STATE["reviews"] = ([{"user": {"login": "owner"}, "state": "APPROVED", "commit_id": STATE["head"]}]
+                        + [{"user": {"login": "someone-else"}, "state": "COMMENTED", "commit_id": STATE["head"]}] * 99
+                        + [{"user": {"login": "owner"}, "state": "CHANGES_REQUESTED", "commit_id": STATE["head"]}])
+    code, text = run("merge", "7")
+    assert code == 1 and "not approved" in text and STATE["merged"] is None, text
+    STATE["reviews"].append({"user": {"login": "owner"}, "state": "APPROVED", "commit_id": STATE["head"]})
+    code, text = run("merge", "7")
+    assert code == 0 and STATE["merged"] == {"sha": STATE["head"], "merge_method": "merge"}, (text, STATE["merged"])
+    print("PASS the owner's last decision counts when it is on a second page of reviews")
+
     code, text = run("status", "8")
     assert code == 1 and "cannot read pull request 8" in text and STATE["seen_elsewhere"] == [], (text, STATE)
     print("PASS a redirect is not followed and the token is not sent to another address")
+
+    # A route on another host: triniumctl exec sets GH_HOST and a three-part GH_REPO.
+    for extra in ({"GH_REPO": "git.example/owner/project", "GH_HOST": "git.example"},
+                  {"GH_REPO": "git.example/owner/project"}, {"GH_HOST": "git.example"}):
+        os.environ.update({"GH_TOKEN": TOKEN, "GH_REPO": "owner/project"})
+        os.environ.pop("GH_HOST", None)
+        os.environ.update(extra)
+        out, code = io.StringIO(), 0
+        with contextlib.redirect_stdout(out):
+            try:
+                spec.loader.exec_module(importlib.util.module_from_spec(spec))
+            except SystemExit as stop:
+                code = stop.code
+        assert code == 1 and "only for repositories on github.com" in out.getvalue(), (extra, out.getvalue())
+        assert TOKEN not in out.getvalue()
+    print("PASS a route on another host is refused before any request is made")
 
 
 if __name__ == "__main__":

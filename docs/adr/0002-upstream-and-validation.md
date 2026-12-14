@@ -1,6 +1,6 @@
 # ADR 0002 — OpenBao integration and validation prerequisites
 
-Recorded 2026-12-03. The operator has selected OpenBao. The designs below are candidates for isolated testing. The [development specification](../DEVELOPMENT-SPEC.txt) governs acceptance.
+Recorded 2026-12-03. OpenBao was selected as the backend. The designs below are candidates for isolated testing. The [development specification](../DEVELOPMENT-SPEC.txt) governs acceptance.
 
 ## Backend and release
 

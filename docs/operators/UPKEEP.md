@@ -42,11 +42,11 @@ Steps 4 to 6 have not been rehearsed in the lab. Rehearse them on a disposable n
 
 ## Upgrade OpenBao
 
-1. Stage the candidate apart from the running server. Verify the release signature and the archive digest with `scripts/verify-server.sh` before running the binary.
+1. Stage the candidate apart from the running server. Verify the release signature and the archive digest before running the binary. `scripts/verify-server.sh` does this for the pinned 2.7.3 archive only: for a candidate, first record its file name and digest in that script (and `BAO_VERSION` in `scripts/provision.py`).
 2. Scan the binary with the current Go vulnerability database and compare with the findings recorded for the installed version ([OL-007](../security/OL-007.md)).
 3. Run `tests/all.py` with `--bao` set to the candidate.
 4. Take a snapshot and confirm it restores on an isolated node with the candidate ([Recovery guide](RECOVERY.md)).
-5. Replace the binary, restart the service, unseal as usual, and probe `sys/health`.
+5. Replace the binary, restart the service, confirm it unseals, and probe `sys/health`.
 6. Mint once through a real client and file and approve one test request.
 7. To go back, restore the previous binary. If the data format changed, restore the snapshot from step 4 as well.
 

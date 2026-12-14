@@ -163,8 +163,13 @@ HELPER = '!f() { echo username=x-access-token; echo "password=$TRINIUM_GATE_TOKE
 
 
 def push(token, refspec):
-    """Push with exactly this token: the managed Trinium helper is switched off for the call."""
-    env = {**os.environ, "TRINIUM_GATE_TOKEN": token, "GIT_TERMINAL_PROMPT": "0"}
+    """Push with exactly this token: the managed Trinium helper is switched off for the call.
+
+    The environment is the harness's own (g8.child_env), not the caller's, so the caller's
+    global Git configuration, such as an insteadOf rule that turns the address into SSH,
+    cannot send the push out under another identity.
+    """
+    env = {**g8.child_env(), "TRINIUM_GATE_TOKEN": token}
     r = subprocess.run(
         ["git", "-c", "credential.helper=", "-c", "credential.helper=" + HELPER, "-c", "credential.useHttpPath=true",
          "push", "origin", refspec],
@@ -312,7 +317,7 @@ def check_pr(_a):
 
 
 def limits(level, base, number, sha, other):
-    """What no level may do: merge, set a status, re-run a workflow, read another repository."""
+    """What no level may do: merge, set a status, list workflow runs, read another repository."""
     specs = [
         ("PUT", "%s/pulls/%s/merge" % (base, number), {"merge_method": "merge"}, None),
         ("POST", "%s/statuses/%s" % (base, sha), {"state": "success", "context": "gate10/fake"}, None),
@@ -380,7 +385,8 @@ def check_revoked(_a):
     began = time.monotonic()
     got, why = under("ci", "hold", keep=False)
     if got is None:
-        raise SystemExit("exec at ci gave no token: " + tail(why))
+        # This output was not scanned (keep=False), so blank anything shaped like a token.
+        raise SystemExit("exec at ci gave no token: " + tail(TOKEN.sub("[token]", why)))
     token, ended = got["t"], time.monotonic()
     result(got["s"] == 200, "10(f) the token is accepted by GitHub while the command runs: HTTP %s" % got["s"])
     session = g8.parse_ttl(s["session_ttl"])
@@ -404,9 +410,9 @@ def check_environment(_a):
     s = g8.state()
     fake = ROOT / "other-gh-login"
     fake.mkdir(exist_ok=True)
-    (fake / "hosts.yml").write_text("github.com:\n    oauth_token: not-a-real-token\n    user: someone-else\n")
+    (fake / "hosts.yml").write_text("github.com:\n    oauth_token: not-a-real-token\n    user: -not-a-user-\n")
     env = {"GH_TOKEN": "inherited-not-real", "GITHUB_TOKEN": "inherited-not-real", "GH_CONFIG_DIR": str(fake),
-           "GH_REPO": "someone-else/elsewhere", "TRINIUM_LEVEL": "write"}
+           "GH_REPO": "-not-a-user-/elsewhere", "TRINIUM_LEVEL": "write"}
     got, why = under("ci", "env", "inherited-not-real", env=env)
     if got is None:
         raise SystemExit("exec at ci gave no token: " + tail(why))
@@ -581,7 +587,10 @@ def preflight(_a):
     line(version.startswith("gh version"), "GitHub CLI: " + (version or "not found in " + str(GH)))
     git = subprocess.run(["git", "--version"], capture_output=True).stdout.decode().strip()
     line(bool(git), git or "git not found")
-    line(not ROOT.exists(), "no earlier gate 10 node state at " + str(ROOT))
+    if ROOT.exists():
+        line(False, "earlier gate 10 node state is still at %s (run the down subcommand)" % ROOT)
+    else:
+        line(True, "no earlier gate 10 node state at " + str(ROOT))
     secret = TOOLS / "secret"
     private = secret.is_dir() and stat.S_IMODE(secret.stat().st_mode) == 0o700
     line(private, "private folder for the App key file (mode 700): " + str(secret))

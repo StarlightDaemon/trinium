@@ -11,7 +11,7 @@ It is built for a small fleet of machines and coding agents that need to push to
 Version 1.0.0 is ready for a private pilot. **Production use is on hold** until the platform acceptance gates pass.
 
 - Tested: the isolated Linux lab, including the lab with the real token plugin (gate 7); two gated runs against real GitHub with disposable test Apps and repositories (gates 8 and 10); a rebuild of the token plugin from source that reproduced the published binary (gate 9); and one pilot server on a VM with a virtual TPM.
-- Not tested: Windows at run time (the Windows client is compile-checked only), ARM hardware, and a full recovery drill on a fresh server. The platform acceptance gates 1 to 6 have not run.
+- Not tested: Windows at run time (the Windows client is compile-checked only), ARM hardware, and a full recovery drill on a fresh server. The platform acceptance gates 1 to 6 have not been run in full; the pilot server showed part of gates 1 and 2 only.
 - The pinned OpenBao 2.7.3 and token plugin v0.1.7 builds carry published Go advisories whose risk was accepted for the pilot only ([OL-007](docs/security/OL-007.md), [dependency inventory](docs/security/DEPENDENCIES.md)).
 - There is no CI yet, and packages are unsigned (SHA-256 digests only).
 
@@ -39,7 +39,7 @@ The [design](docs/DESIGN.md) explains each mechanism and its limits; the [securi
 
 ## Build and verify
 
-You need Go 1.27.5 (the build refuses any other version), Python 3.13, and for the labs Linux with OpenSSL, Git, curl, tar, gzip and a verified OpenBao 2.7.3 binary. From the repository root:
+You need Go 1.27.5 (the build refuses any other version), a C compiler for the race tests, Python 3.13, and for the labs Linux with OpenSSL, Git, curl, tar, gzip and a verified OpenBao 2.7.3 binary. From the repository root:
 
 ```sh
 go mod download
@@ -59,6 +59,8 @@ To run every local check in one go, including two builds compared byte for byte:
 ```sh
 python3 -I tests/all.py --bao /absolute/path/to/verified/bao --plugin /absolute/path/to/plugin --out /some/output/folder
 ```
+
+ShellCheck, `nft` and an OpenSSH server are optional: the checks that use them are skipped when they are missing, and the summary names every step that skipped something.
 
 Verify the OpenBao download with `scripts/verify-server.sh` and the plugin with `scripts/verify-plugin.sh` before using either.
 

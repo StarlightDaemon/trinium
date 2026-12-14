@@ -8,7 +8,7 @@ Trinium 1.0.0 is a pilot-ready release ([ADR 0005](adr/0005-pilot-release.md), d
 
 The public repository starts from a single commit made on 2026-12-13; development before that was private. Nothing is tagged or released, no CI runs, and the packages are not signed.
 
-Of the ten [acceptance gates](operators/ACCEPTANCE.md), gate 7 (the plugin in the lab), gates 8 and 10 (against real GitHub) and gate 9 (plugin provenance) have passed. Gates 1 to 6 (the platform gates) have not run.
+Of the ten [acceptance gates](operators/ACCEPTANCE.md), gate 7 (the plugin in the lab), gates 8 and 10 (against real GitHub) and gate 9 (plugin provenance) have passed. Gates 1 to 6 (the platform gates) have not been run in full and none is recorded as passed; the pilot server showed part of gates 1 and 2 (see "Pilot server" below).
 
 ## What is implemented
 
@@ -24,7 +24,7 @@ Added on 2026-12-13 after the pilot build, and tested locally only: the admin he
 
 ## What has been tested, and how
 
-**Local checks.** `python3 -I tests/all.py` runs module verification, formatting, vet for Linux, Windows and ARM64, the Go tests with the race detector, ShellCheck, the tool tests, two builds compared byte for byte, and the labs. It passed every step for the 1.0.0 build with the real plugin on 2026-12-11 and again on the published tree on 2026-12-13, and its failure reporting was exercised the same day with a deliberately broken OpenBao binary. The digest table in the [release checklist](RELEASE-CHECKLIST.md#trusted-copy-of-the-100-package-digests) is from two identical builds. The client vulnerability scan (govulncheck, Linux and Windows) found nothing on 2026-12-11.
+**Local checks.** `python3 -I tests/all.py` runs module verification, formatting, vet for Linux, Windows and ARM64, the Go tests with the race detector, the Git context check, ShellCheck, the tool tests, two builds compared byte for byte, and the labs. It passed every step for the 1.0.0 build with the real plugin on 2026-12-11 and again on 2026-12-13 on the published tree and on the tree with the review fixes described below, and its failure reporting was exercised the same day with a deliberately broken OpenBao binary. The digest table in the [release checklist](RELEASE-CHECKLIST.md#trusted-copy-of-the-100-package-digests) is from two identical builds. The client vulnerability scan (govulncheck, Linux and Windows) found nothing on 2026-12-11.
 
 **Isolated lab.** The labs run on loopback against a real, non-development OpenBao 2.7.3 node, real Git and a fixture HTTPS Git server, with the packaged client and the extracted deployment bundle. All identities, records and keys are synthetic, and the seal key is a synthetic key in a memory-only file descriptor. The labs cover:
 
@@ -42,7 +42,7 @@ Tested locally on 2026-12-12 against fixtures and stand-ins: `provision.py` (inc
 
 **Gate 9, plugin provenance (2026-12-10).** The plugin binary was rebuilt from the tagged commit `cfef0ec8b69c6ff2a819684e48fd54350d71b5d5` with Go 1.27.4 and the release workflow's flags; its SHA-256 equals the pinned digest. The fork's 13 changed non-test Go files against upstream were read and no unexplained change was found. Reviewed by an AI agent (Claude) only. A human sign-off, a review of the plugin's dependencies and the optional attestation check are open (OL-008).
 
-**Gate 10, API access against real GitHub (2026-12-11).** Run against a public disposable repository and a test App, with GitHub CLI 2.107.0. `ci` reads checks; `pr` opens and comments on pull requests and is refused with no window; a `pr` token cannot merge, enable auto-merge or push; a `write` token cannot merge an unreviewed pull request or push to a protected `main`, and cannot push a workflow file; the token was rejected by GitHub 4 seconds after the command ended; `gh` ignores another login, token or `GH_REPO` in the caller's environment; `logs` reads a workflow log; no level could re-run a workflow or set a status; a second private repository answered 404; no token text was found in outputs, the audit log or client files.
+**Gate 10, API access against real GitHub (2026-12-11).** Run against a public disposable repository and a test App, with GitHub CLI 2.107.0. `ci` reads checks; `pr` opens and comments on pull requests and is refused with no window; a `pr` token cannot merge, enable auto-merge or push; a `write` token cannot merge an unreviewed pull request or push to a protected `main`, and cannot push a workflow file; the token was rejected by GitHub 4 seconds after the command ended; `gh` ignores another login, token or `GH_REPO` in the caller's environment; `logs` reads a workflow log; no level could re-run a workflow or set a status; a second private repository answered 404; no token text was found in outputs, the audit log or client files. Changes made to the gate 10 harness on 2026-12-13 were not rerun against GitHub.
 
 **Pilot server.** A pilot server was built on 2026-12-12 and 2026-12-13 on a VM with a virtual TPM (the worked example for Proxmox is in [PILOT-VM.md](operators/PILOT-VM.md)). It unsealed by its TPM after a restart and a hard power-off and refused to start with Secure Boot off or the seal credential missing. The reduced recovery drill (gate 4) is still open.
 
@@ -50,7 +50,7 @@ Tested locally on 2026-12-12 against fixtures and stand-ins: `provision.py` (inc
 
 - Windows at run time. The Windows client is compile-checked only, and the Windows scripts were only parsed for syntax.
 - ARM hardware. The ARM64 binaries have not been run, and the ARM64 plugin digest comes only from the publisher's checksum list.
-- The platform gates 1 to 6: TPM-protected unseal, unattended cold boot, VM-copy protection, independent disaster recovery, native Windows, and the agent harness gates (OL-006).
+- The platform gates 1 to 6 as written: TPM-protected unseal, unattended cold boot, VM-copy protection, independent disaster recovery, native Windows, and the agent harness gates (OL-006). The pilot server showed part of gates 1 and 2 only.
 - A recovery drill on a fresh server, and any recovery section of the runbook on a real VM.
 - Split-route pushes against real GitHub. The harness is ready and was smoke-tested locally with placeholder names only (OL-015).
 - The 15-minute default session lifetime and a GitHub outage against real GitHub (OL-009).
@@ -92,5 +92,6 @@ It was decided on 2026-12-11 to accept the risk of the OpenBao and plugin adviso
 - 0.3: an independent review found no critical issue and one high issue (machine onboarding would have accepted a CA certificate as a machine's login), which is fixed and tested, as are the medium and low ones.
 - 0.4: an independent review found no critical or high issue; its findings were fixed or recorded as documented limits.
 - 1.0: the [release security review](release/SECURITY-REVIEW-2026-12-11.md) was written by the same AI agent that wrote the changes, so it is not independent. Fresh reviewers that had not written the changes then read the release changes (2026-12-11, no high finding), the snapshot pull (2026-12-12) and the VM tooling (2026-12-12, no high finding). Their findings were fixed or recorded as residual.
+- After publication (2026-12-13): four fresh reviewers (AI agents) each read one part of the public tree in full, and each finding was checked against the code before anything was changed. Nothing secret or private was found, and there was no finding in the Go client beyond a leftover test line. Fixed in the operator tools: `admin-session.py` now runs only `bootstrap.py` or `grants.py`, answers one hidden prompt only with the root token, revokes the token if its own check of it fails, builds its TLS context without the key-log file that Python's default context honours, and shows `--help` without a server configuration; `trinium-pr.py` refuses to run for a host other than github.com and reads every page of reviews. The tests and harnesses got fixes too, `tests/all.py` now runs the Git context check and names steps that skipped part of their work, and out-of-date statements in the documents were corrected. `tests/all.py` passed every step afterwards. Not rerun: the gate 8 and gate 10 harnesses against GitHub, and the admin helper on a server.
 
 A review called independent here is a read by a separate reviewer that had not written the change. Where the records name the reviewer, it is an AI agent (Claude). No human review or sign-off is recorded; the human sign-off on the gate 9 plugin review is open.

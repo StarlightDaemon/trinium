@@ -1,6 +1,6 @@
 # Release checklist toward Trinium 1.0
 
-Started 2026-12-11 from Trinium 0.4.0 plus later tests and tools. This list says what is done, what is decided and what is still open. Open items are also tracked in the [open items](OPEN-LOOPS.md) as OL-019.
+Started 2026-12-11 from Trinium 0.4.0 plus later tests and tools. This list says what is done, what is decided and what is still open. The open ones are also tracked as OL-019 in the [open items](OPEN-LOOPS.md).
 
 The public repository starts from a single commit made on 2026-12-13; development before that was private. Nothing is tagged or released, no CI runs, and the packages are not signed.
 
@@ -16,7 +16,7 @@ The specification says Trinium must not be presented as production-ready until t
 | B. Production 1.0 | Fit for unattended production use | Everything in section 2, including gates 1 to 6 and a fixed or accepted OpenBao and plugin |
 | C. Tag 1.0 for the feature set only | The version number marks the interface as stable; release notes say what is untested | Only the publication decisions (D8, D9) |
 
-**It was decided on 2026-12-11: option A, pilot-ready** (D1). Recorded in [ADR 0005](adr/0005-pilot-release.md) with the other decisions of that day. Gates 1 to 6 assume a TPM-backed VM and Windows hosts, so option B would have waited on hardware decisions first. Option C would have put a 1.0 label on software whose server dependency has open advisories. Since 2026-12-12 the pilot server is a VM with a virtual TPM ([ADR 0006](adr/0006-pilot-host-proxmox-vm.md)), so gates 1 and 2 apply to the pilot as [PILOT-VM.md](operators/PILOT-VM.md) section 6 describes.
+**Decided on 2026-12-11: option A, pilot-ready** (D1). Recorded in [ADR 0005](adr/0005-pilot-release.md) with the other decisions of that day. Gates 1 to 6 assume a TPM-backed VM and Windows hosts, so option B would have waited on hardware decisions first. Option C would have put a 1.0 label on software whose server dependency has open advisories. Since 2026-12-12 the pilot server is a VM with a virtual TPM ([ADR 0006](adr/0006-pilot-host-proxmox-vm.md)), so gates 1 and 2 apply to the pilot as [PILOT-VM.md](operators/PILOT-VM.md) section 6 describes.
 
 ## 1. Done
 
@@ -48,6 +48,7 @@ The specification says Trinium must not be presented as production-ready until t
 | R5 | OL-007 recheck of OpenBao releases | No 2.7.x newer than 2.7.3 on 2026-12-11 |
 | R7 | Release notes | [RELEASE-NOTES-1.0.md](RELEASE-NOTES-1.0.md), finished apart from the date (set on tag day) |
 | R9 | Version 1.0.0 | `scripts/build.py`, both installers, README, client and server guides, dependency inventory. Rebuilt; `tests/all.py` passed every step and the client scan is clean (see [current state](CURRENT_STATE.md)). Fixed on the way: `tests/all.py` now ignores archives of other versions in `dist/` |
+| R10 | Go module path | `github.com/StarlightDaemon/trinium`, set before publication |
 | R14 | `SECURITY.md` | Added. Since 2026-12-13 it covers GitHub private vulnerability reporting, supported version, scope and accepted advisories |
 | R16 | Quota counted per machine | New lab check: with the limit used up from 127.0.0.1, 127.0.0.2 is not limited and 127.0.0.1 still is. The server guide states 6 per minute per machine and the shared-address caveat |
 | R17 | Decisions recorded | [ADR 0005](adr/0005-pilot-release.md); OL-010 and OL-011 closed in the [open items](OPEN-LOOPS.md) |
@@ -60,17 +61,17 @@ The specification says Trinium must not be presented as production-ready until t
 | R19 | VM tooling | `scripts/provision.py` (`preflight` checks UEFI, Secure Boot, TPM, swap, systemd, clock and OpenBao; `install` lays out the server from the deployment package, is idempotent, never writes a credential and refuses to overwrite a changed file); the host firewall `deploy/openbao/nftables.example.conf` with `scripts/github-egress.py` and the `trinium-egress` timer, which load GitHub's API ranges; Proxmox commands in [PILOT-VM.md](operators/PILOT-VM.md) appendix A. Local tests `tests/provision_test.py` and `tests/egress_test.py` passed inside `tests/all.py`. Reviewed by a fresh AI agent; its findings are fixed (see the [review record](release/SECURITY-REVIEW-2026-12-11.md)) |
 | R20 | Snapshot retention and off-host copy | `backup.sh` keeps the newest 14 snapshots (it kept every one before, which would have filled the disk) and makes them readable by the `trinium-snapshots` group; `provision.py --pull-key` creates the `trinium-pull` account, whose key may only stream the snapshots; `scripts/snapshot-pull.py` with the `trinium-snapshot-pull` units copies them to another host, keeping 14 daily and 8 weekly copies. Tested locally by `tests/backup_test.py` and the packaged lab; the restricted key was tested under a real OpenSSH server on loopback (`tests/pull_sshd_test.py`). After a fresh review the pull no longer trusts the server: it accepts only valid snapshot archives, newer than what it holds and not future-dated, at most 3 per run, with a download cap; the key file is root-owned ([review record](release/SECURITY-REVIEW-2026-12-11.md)) |
 | R21 | Runbook and dry runs | [PILOT-RUNBOOK.md](operators/PILOT-RUNBOOK.md): key custody, first-boot checks, daily care and the recovery cases. Dry runs against fixtures: `provision.py install --dry-run`; the firewall loader's apply path with a stand-in `nft`; `backup.sh` with a server error, a non-snapshot answer, a missing SHA256SUMS and an http address; and `tests/pilot_flow_test.py`, which chains the installed files end to end. The dry run found that nothing wrote `/etc/trinium/backup.conf`, so a first backup would have failed: `provision.py` now writes it, and the plan now installs the CA as `/etc/trinium/ca.pem` for `backup.sh`. Not rehearsed: any recovery section on a real VM |
-| R22 | Guided build sheet | [PILOT-BUILD-RUN.md](operators/PILOT-BUILD-RUN.md): eight steps, each with what the operator does and what is checked. The installer was verified against a checksum list signed by the Debian CD key (fingerprint checked against debian.org) |
+| R22 | Guided build sheet | [PILOT-BUILD-RUN.md](operators/PILOT-BUILD-RUN.md): eight steps, each with what the operator does and what is checked. The Debian installer image was verified against a checksum list signed by the Debian CD key (fingerprint checked against debian.org) |
 
 ### Trusted copy of the 1.0.0 package digests
 
-SHA-256 digests of the 1.0.0 packages built from this tree (two identical builds):
+SHA-256 digests of the 1.0.0 packages built from this tree (two identical builds). No package has been published, so the table is for packages built from this commit: a change to any packaged file, which includes the operator guides and `deploy/openbao`, changes the digests.
 
 ```
-ca4ea6929b1cd863604a5159f881f22608ebaca27401d66e3a10af91109defda  trinium-1.0.0-linux-amd64.tar.gz
-95a1789701fd51491056fce836cdbacb135fc825b153a2e4222b3a7a7e841f71  trinium-1.0.0-linux-arm64.tar.gz
-e00ccad2c1819cbf7e6d8edf0ea412ec0c56787151cf1b6acd272739d900603c  trinium-1.0.0-openbao-deployment.tar.gz
-aaa71ef5cb38306a64789855bf2a2ef4c77382534bbf445ecf6039b197f24247  trinium-1.0.0-windows-amd64.zip
+7ccc9c2bcac524680f4da489cfd31a27e1895ef133a2c8f98adb0579808b38f3  trinium-1.0.0-linux-amd64.tar.gz
+3f4a6b2b67fcb510c99bf20a77094cc9640c1e60b22647408da9c7dd6deee2fb  trinium-1.0.0-linux-arm64.tar.gz
+60988374f8c5b31018266f58e3f44cb1dc24bf3455aceb05fee9dc69709e77e6  trinium-1.0.0-openbao-deployment.tar.gz
+ee1f243e088e1cf33369e33c92b50680add605750ff408aa89624b4f6e3bea15  trinium-1.0.0-windows-amd64.zip
 ```
 
 ### Release work still open
@@ -78,7 +79,6 @@ aaa71ef5cb38306a64789855bf2a2ef4c77382534bbf445ecf6039b197f24247  trinium-1.0.0-
 | ID | Item | Needed for | Waits for |
 | --- | --- | --- | --- |
 | R8 | Health check against a standby server | pilot, optional | Nothing, but it needs a second lab node; the answer is mapped by the same table as the sealed and uninitialized cases, which passed |
-| R10 | Done: the Go module path is `github.com/StarlightDaemon/trinium` | done | Nothing |
 | R13 | CI workflow | public release | Drafted as [release/ci-proposal.yml](release/ci-proposal.yml), inactive, never run (D8) |
 | R15 | Before production: check OpenBao and the plugin again; for a fixed release verify signatures, rescan, rerun all labs and gate 9 for the plugin | B | Upstream (B1, B2); not needed for the pilot (D2) |
 
@@ -101,7 +101,7 @@ aaa71ef5cb38306a64789855bf2a2ef4c77382534bbf445ecf6039b197f24247  trinium-1.0.0-
 
 ### What the 1.0 tag still waits for
 
-Under option A the tag waits only for D14. D8 and D9 were to be decided again before any public release and are open.
+Under option A the tag waits only for the decision to tag (D14). The source was published on 2026-12-13 with no tag, no release and no packages. D8 (CI) and D9 (signing and publishing packages) were to be decided again before any public release; they are still open and need a decision before packages are published. The other open parts of OL-019 (the split-route run, the plugin review sign-off, the pilot recovery drill) do not hold the tag.
 
 ### Preconditions for a pilot
 

@@ -45,7 +45,7 @@ SOURCE = HERE.parent
 # Tools live outside the repository, so that no binary or key file can be committed by
 # mistake. Layout: bao, openbao-plugin-secrets-github_linux_amd64, client/ (an unpacked
 # client package), deployment/ (an unpacked deployment package).
-TOOLS = Path(os.environ.get("TRINIUM_GATE_TOOLS") or SOURCE.parent / "trinium-gate-tools")
+TOOLS = Path(os.environ.get("TRINIUM_GATE_TOOLS") or SOURCE.parent / "trinium-gate-tools").resolve()
 ROOT = Path("/dev/shm/trinium-gate8")
 SOCK = ROOT / "control.sock"
 STATE = ROOT / "state.json"
@@ -102,7 +102,7 @@ def ask(op, **kw):
         try:
             s.connect(str(SOCK))
         except OSError:
-            raise SystemExit("gate 8 node is not running (start it with: gate8.py serve)")
+            raise SystemExit("the gate node is not running (start it with the serve subcommand)")
         s.sendall(json.dumps({"op": op, **kw}).encode() + b"\n")
         data = b""
         while not data.endswith(b"\n"):
@@ -123,14 +123,16 @@ def serve(a):
     lab_py = lab_module()
     lab = log = None
     if ROOT.exists():
-        raise SystemExit(f"{ROOT} exists; run `gate8.py down` first or remove it if no node is running")
+        raise SystemExit(f"{ROOT} exists; run the down subcommand first, or remove it if no node is running")
+    # The plugin binary must be the reviewed one; refuse otherwise, before anything is created.
+    try:
+        digest = hashlib.sha256(PLUGIN.read_bytes()).hexdigest()
+    except OSError:
+        raise SystemExit(f"token plugin not found at {PLUGIN} (see TRINIUM_GATE_TOOLS)")
+    if digest != PLUGIN_DIGEST:
+        raise SystemExit("plugin digest mismatch; run scripts/verify-plugin.sh")
     os.umask(0o077)
     ROOT.mkdir(mode=0o700)
-    # The plugin binary must be the reviewed one; refuse otherwise.
-    digest = hashlib.sha256(PLUGIN.read_bytes()).hexdigest()
-    if digest != PLUGIN_DIGEST:
-        shutil.rmtree(ROOT)
-        raise SystemExit("plugin digest mismatch; run scripts/verify-plugin.sh")
     lab_py.tls_files(ROOT)
     lab = lab_py.Lab(ROOT, BAO, BIN, DEPLOY)
     lab.env["PATH"] = f"{BIN}:/usr/bin:/bin"
@@ -291,7 +293,7 @@ def serve(a):
             lab.close()
         if log:
             log.close()
-        # Keep a sanitized-by-nature copy only if asked; everything here is temporary.
+        # Everything here is temporary.
         shutil.rmtree(ROOT, ignore_errors=True)
         say("node stopped and temporary state removed")
 

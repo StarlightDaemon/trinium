@@ -6,7 +6,7 @@ A step-by-step script for building the pilot VM together: the operator at the Pr
 
 **Read [the corrections from the first build](PILOT-BUILD-CORRECTIONS.md) first.** The build of 2026-12-13 found steps below that are wrong or incomplete; they are listed there by step and are not yet worked into this text.
 
-Ground rules: every command that changes Proxmox is shown to the operator first and run by them; the agent never sees a secret; the operator can stop at any step, and nothing in steps 1 to 3 is hard to undo (`qm destroy <vmid>` removes the VM and its TPM state).
+Ground rules: every command that changes Proxmox is shown to the operator first and run by them; the agent never sees a secret; the operator can stop at any step, and nothing before the key ceremony is hard to undo (once the VM exists, `qm destroy <vmid>` removes it and its TPM state).
 
 ## Prepared beforehand
 
@@ -119,4 +119,4 @@ echo '<admin-user> ALL=(ALL) NOPASSWD: ALL' | sudo tee /etc/sudoers.d/trinium-bu
 
 **Paste back:** the last line (`parsed OK`).
 
-**Agent checks:** it can log in with its key and `sudo -n true` works. From here the agent continues with the plan's section 3: it sets the fixed address and the DNS record request, removes swap, then runs step 3.1 (`provision.py preflight`). The next step that needs the operator is the Proxmox firewall file (plan step 3.13 / appendix A) and then the key ceremony evening (appendix B).
+**Agent checks:** it can log in with its key and `sudo -n true` works. From here the agent continues with the plan's section 3: it sets the fixed address, asks the operator for the DNS record, removes swap, then runs step 3.1 (`provision.py preflight`). The next step that needs the operator is the Proxmox firewall file (plan section 2 / appendix A) and then the key ceremony evening (appendix B).

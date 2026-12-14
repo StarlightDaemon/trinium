@@ -36,7 +36,6 @@ func TestSetNameVector(t *testing.T) {
 		t.Fatal(r.TokenPath("write"))
 	}
 	a, b := r, r
-	a.Path, b.Path = "a.b/c", "a/b.c"
 	a.Path, b.Path = "x/a.b/c", "x/a/b.c"
 	if a.SetName("read") == b.SetName("read") {
 		t.Fatal("joined paths collide")

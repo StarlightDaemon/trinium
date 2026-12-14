@@ -44,7 +44,6 @@ def main():
         for d in (state, conf, creds, bin_):
             d.mkdir()
         (t / "snap.gz").write_bytes(snapshot_bytes())
-        # Stand-in curl: writes the archive to the -o path and prints the status code.
         (t / "garbage").write_bytes(b"this is not a snapshot")
         raw = io.BytesIO()
         with tarfile.open(fileobj=raw, mode="w") as tar:

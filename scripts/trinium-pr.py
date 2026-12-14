@@ -20,16 +20,20 @@ merge   merges only if the latest commit carries the reviewer's approval, and
         pins the merge to that commit; GitHub's own rules are checked as well.
 
 Reads GH_TOKEN and GH_REPO from the environment (set by triniumctl exec).
+Works for repositories on github.com only, and refuses a route on any other host.
 Never prints the token. Exit 0 on success, 1 on refusal or error.
 """
 import json
 import os
+import re
 import sys
 import urllib.error
 import urllib.request
 
 
 API_BASE = "https://api.github.com"
+# Most pages of 100 reviews read for one pull request.
+PAGES = 20
 
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -52,6 +56,11 @@ try:
     TOKEN, REPO = os.environ["GH_TOKEN"], os.environ["GH_REPO"]
 except KeyError:
     fail("run this under `triniumctl exec <route> <level> -- python3 -I trinium-pr.py ...`")
+
+# For a route on another host, triniumctl exec sets GH_HOST and puts the host in front of
+# GH_REPO. That host's token must never be sent to API_BASE, so stop before any request.
+if os.environ.get("GH_HOST") or not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", REPO):
+    fail("this tool works only for repositories on github.com; nothing was sent")
 
 
 # The reviewer whose approval counts: TRINIUM_REVIEWER, or the account that owns the repository.
@@ -100,9 +109,16 @@ def approved_head(number):
     if status != 200:
         fail("cannot read pull request %d (HTTP %d %s)" % (number, status, message(pr)))
     head = pr["head"]["sha"]
-    status, reviews = api("GET", "/pulls/%d/reviews?per_page=100" % number)
-    if status != 200:
-        fail("cannot read the reviews (HTTP %d %s)" % (status, message(reviews)))
+    reviews = []
+    for page in range(1, PAGES + 2):
+        if page > PAGES:
+            fail("pull request %d has more than %d reviews; not deciding on a partial list" % (number, PAGES * 100))
+        status, batch = api("GET", "/pulls/%d/reviews?per_page=100&page=%d" % (number, page))
+        if status != 200 or not isinstance(batch, list):
+            fail("cannot read the reviews (HTTP %d %s)" % (status, message(batch) if isinstance(batch, dict) else ""))
+        reviews += batch
+        if len(batch) < 100:
+            break
     latest = None
     for r in reviews:  # oldest first; keep the reviewer's last decision
         if (r.get("user") or {}).get("login", "").lower() == REVIEWER.lower() and r.get("state") in (

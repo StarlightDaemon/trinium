@@ -32,7 +32,7 @@ Your project's own `AGENTS.md` should carry one of the paste-ready blocks: [requ
 
 - Fetching works without asking. `triniumctl access` shows what is granted; `triniumctl doctor` checks the setup.
 - `triniumctl request --wait <route> <level> <duration> <reason>` files one request and waits. Do not file a second while one is pending.
-- `triniumctl exec <route> <level> -- <command>` runs one command with a short-lived API token and revokes it afterwards. Never run a shell, `env` or `printenv` under it, and never run `git credential fill`: both print a token.
+- `triniumctl exec <route> <level> -- <command>` runs one command with a short-lived API token and revokes it afterwards. Never run a shell, `env` or `printenv` under it, and never run `git credential fill`: any of these can print a token.
 - Do not edit the Trinium profile, the managed Git configuration or any credential helper setting.
 
 ## If you were asked to change the code

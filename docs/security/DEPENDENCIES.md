@@ -3,7 +3,7 @@
 | Component | Pinned or observed version | Role |
 | --- | --- | --- |
 | Trinium | 1.0.0 | Local Go client, packaging and operational source. MPL-2.0. |
-| Go | 1.27.5 linux/amd64 compiler, standard library 1.27.5 | CGO disabled, GOAMD64 v1, no VCS stamping. Official Linux archive SHA-256 `174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91`. Go BSD license and vendored notices accompany both packages. |
+| Go | 1.27.5 linux/amd64 compiler, standard library 1.27.5 | CGO disabled, GOAMD64 v1, no VCS stamping. Official Linux archive SHA-256 `174b28eaedab04ef98bf14ee72d24122d14f66fcde618c76028b61d9f88fff91`. Go BSD license and vendored notices accompany every client package. |
 | golang.org/x/sys | v0.50.0 | Direct module. BSD-3-Clause. Linux file-descriptor/filesystem checks and Windows DPAPI bindings. Content and module hashes are pinned in go.sum. |
 | OpenBao | v2.7.3 linux/amd64, commit 0439ef5812538733afb277b4445a54706edc1db7 | External server and CLI. MPL-2.0 core, separately distributed upstream dependencies. See the signed-manifest-listed archive SBOM. |
 | openbao-plugin-secrets-github | v0.1.7, Linux amd64 release binary SHA-256 `89547a1893b7f1cc2ff21f3d8db0f7db5ea3751e664139e6312a6fc98f67e213` | External OpenBao secrets plugin from github.com/rknightion/openbao-plugin-secrets-github. Apache-2.0. Fork of martinbaillie/vault-plugin-secrets-github ported to the OpenBao SDK. Runs on the server, holds the GitHub App private key and mints installation tokens for app routes. Not needed for PAT-only deployments. Third-party, single maintainer, first release 2026-08-07, this version 2026-12-06. |

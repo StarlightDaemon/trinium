@@ -307,13 +307,19 @@ def exercise(lab_py, lab, plugin):
     # listener, where admin-session.py makes a root token, runs a job with it and revokes it.
     lab.call("sys/generate-root/attempt", status=405, token=False)
     helper = str(lab.deployment / "scripts/admin-session.py")
-    probe = lab.root / "probe.py"
+    # The helper hands the token only to a script named bootstrap.py or grants.py.
+    (lab.root / "probe").mkdir()
+    probe = lab.root / "probe" / "grants.py"
+    other = lab.root / "probe" / "credential.py"
     seen = lab.root / "probe.out"
     probe.write_text(
         "import getpass, hashlib, sys\n"
         "token = getpass.getpass('token: ')\n"
         "open(sys.argv[1], 'w').write(hashlib.sha256(token.encode()).hexdigest())\n"
+        "if len(sys.argv) > 2:\n"
+        "    getpass.getpass('second: ')\n"
     )
+    other.write_text(probe.read_text())
     env = {"PATH": os.environ["PATH"], "TRINIUM_ADMIN_NAME": "127.0.0.1",
            "TRINIUM_ADMIN_PORT": str(lab.admin_port), "TRINIUM_ADMIN_CA": str(lab.root / "ca.pem")}
 
@@ -336,7 +342,18 @@ def exercise(lab_py, lab, plugin):
     assert lab.recovery[0] not in text and admin not in text
     r = session(lab.recovery[0] + "\n", "app-config", "1", str(probe))
     assert r.returncode != 0 and b"before any key was asked for" in r.stderr, r.stderr
-    print("PASS recovery keys make a root token only on the admin listener; admin-session.py uses and revokes it", flush=True)
+    seen.unlink()
+    r = session(lab.recovery[0] + "\n", str(other), str(seen))
+    assert r.returncode != 0 and b"is not bootstrap.py or grants.py" in r.stderr and not seen.exists(), r.stderr
+    r = session(lab.recovery[0] + "\n", str(probe), str(seen), "again")
+    text = r.stdout.decode() + r.stderr.decode()
+    assert r.returncode != 0 and "asked for a second hidden input" in text, text
+    assert "temporary root token revoked (lookup now refused)" in text, text
+    r = subprocess.run([sys.executable, "-I", helper, "--help"], env={"PATH": os.environ["PATH"],
+                       "TRINIUM_SERVER_HCL": str(lab.root / "absent.hcl")}, capture_output=True, timeout=60)
+    assert b"Run Trinium admin jobs" in r.stderr and b"TRINIUM_ADMIN_NAME" not in r.stderr, r.stderr
+    print("PASS recovery keys make a root token only on the admin listener; admin-session.py uses and revokes it,"
+          " gives it to bootstrap.py or grants.py only, and only once", flush=True)
 
 
 def main():

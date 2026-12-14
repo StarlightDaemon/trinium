@@ -17,7 +17,7 @@ A JOB is one of:
   app-config APP_ID KEY_FILE   load the GitHub App private key into trinium-github/config,
                                check it, then overwrite and delete KEY_FILE
   SCRIPT.py [arguments ...]    run bootstrap.py or grants.py with the token in place of
-                               its token prompt
+                               its token prompt; no other script is accepted
 
 Jobs run in the order given; the first one that fails stops the rest.
 
@@ -62,14 +62,30 @@ def server_name():
     return found.group(1)
 
 
-HOST = server_name()
 PORT = int(os.environ.get("TRINIUM_ADMIN_PORT", "8210"))
 CONNECT = os.environ.get("TRINIUM_ADMIN_CONNECT", "127.0.0.1")
 CAFILE = os.environ.get("TRINIUM_ADMIN_CA", "/etc/trinium/ca.pem")
 APP_MOUNT = "trinium-github"
+# The only scripts that are handed the root token.
+SCRIPTS = ("bootstrap.py", "grants.py")
+HOST = None
+context = None
 
-context = ssl.create_default_context(cafile=CAFILE)
-context.minimum_version = ssl.TLSVersion.TLSv1_2
+
+def configure():
+    """Find the server's name and build the TLS context, once the jobs are known to be good."""
+    global HOST, context
+    HOST = server_name()
+    # Built directly, as in grants.py: this connection carries recovery keys and a root
+    # token, and an inherited TLS debug setting must not be able to export its session keys.
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
+    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.hostname_checks_common_name = False
+    context.verify_flags |= ssl.VERIFY_X509_STRICT | ssl.VERIFY_X509_PARTIAL_CHAIN
+    try:
+        context.load_verify_locations(cafile=CAFILE)
+    except (OSError, ssl.SSLError) as err:
+        sys.exit("Stopped: cannot load the CA certificate %s (%s)" % (CAFILE, err))
 
 
 class Conn(http.client.HTTPSConnection):
@@ -130,9 +146,18 @@ def make_root_token():
     enc += "=" * (-len(enc) % 4)
     raw = base64.b64decode(enc)
     token = bytes(a ^ b for a, b in zip(raw, otp.encode())).decode()
-    status, me = call("GET", "auth/token/lookup-self", token=token)
-    if status != 200 or me.get("data", {}).get("policies") != ["root"]:
-        raise SystemExit("Stopped: the new token did not check out as a root token")
+    try:
+        status, me = call("GET", "auth/token/lookup-self", token=token)
+        if status != 200 or me.get("data", {}).get("policies") != ["root"]:
+            raise SystemExit("Stopped: the new token did not check out as a root token")
+    except BaseException:
+        # The token exists and was never shown, so nobody could revoke it by hand.
+        try:
+            revoke(token)
+        except Exception as err:
+            print("===== WARNING: the new root token could not be revoked (%s); it was never shown or stored"
+                  % type(err).__name__, file=sys.stderr)
+        raise
     print("  temporary root token made (not shown)")
     return token
 
@@ -201,7 +226,16 @@ def app_config(token, app_id, path):
 def run_script(token, script, args):
     name = os.path.basename(script)
     saved = getpass.getpass
-    getpass.getpass = lambda prompt="": token
+    answers = [token]
+
+    def answer(prompt=""):
+        # Each of the two scripts asks once, for its token. A second hidden prompt would be
+        # for something else, and must not be answered with a root token.
+        if not answers:
+            raise SystemExit("Stopped: %s asked for a second hidden input; the token is given once only" % name)
+        return answers.pop()
+
+    getpass.getpass = answer
     sys.argv = [script] + args
     try:
         runpy.run_path(script, run_name="__main__")
@@ -234,8 +268,9 @@ def parse_jobs(argv):
             out.append(("app-config %s %s" % (job[1], path), lambda t, a=job[1], p=path: app_config(t, a, p)))
         else:
             script = os.path.abspath(job[0])
-            if not script.endswith(".py") or not os.path.isfile(script):
-                sys.exit("Stopped: %s is not a script file" % job[0])
+            if os.path.basename(script) not in SCRIPTS or not os.path.isfile(script):
+                sys.exit("Stopped before any key was asked for: %s is not bootstrap.py or grants.py; "
+                         "no other script is given the root token" % job[0])
             out.append(("%s %s" % (os.path.basename(script), " ".join(job[1:])),
                         lambda t, s=script, a=job[1:]: run_script(t, s, a)))
     return out
@@ -247,6 +282,7 @@ def main():
     jobs = parse_jobs(sys.argv[1:])
     if not jobs:
         sys.exit(__doc__)
+    configure()
     print("===== jobs, in order:")
     for n, (label, _) in enumerate(jobs, 1):
         print("  %d. %s" % (n, label))

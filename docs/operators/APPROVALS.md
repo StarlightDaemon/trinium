@@ -1,6 +1,6 @@
 # Approving access
 
-This guide is for the person who decides whether a machine account may mint GitHub tokens. It covers `scripts/grants.py`, run on a trusted operator station. Server setup, the three operator policies and the GitHub App are in the [server guide](SERVER.md). The requester's side is in the [client guide](CLIENT.md). Version 0.3.0 changes durations to minutes, adds `--for`, and lets `define` cover every default level at once; these were run in the local lab only. The procedures here are written from the tool and the [design](../DESIGN.md). Requesting, listing, approving, refusal of ineligible and malformed requests, window expiry and `revoke` have been run in the local lab against a real OpenBao server with a stand-in for the token engine; `revoke --now`, the plugin and GitHub have not. [Current state](../CURRENT_STATE.md) holds the details.
+This guide is for the person who decides whether a machine account may mint GitHub tokens. It covers `scripts/grants.py`, run on a trusted operator station. Server setup, the three operator policies and the GitHub App are in the [server guide](SERVER.md). The requester's side is in the [client guide](CLIENT.md). Version 0.3.0 changes durations to minutes, adds `--for`, and lets `define` cover every default level at once; these were run in the local lab only. The procedures here are written from the tool and the [design](../DESIGN.md). Requesting, listing, approving, refusal of ineligible and malformed requests, window expiry and `revoke` have been run in the local lab against a real OpenBao server with a stand-in for the token engine. The plugin and real GitHub, including `revoke --now`, were run afterwards in gates 7 and 8 (2026-12-10) and gate 10 (2026-12-11). [Current state](../CURRENT_STATE.md) holds the details.
 
 ## Two kinds of access
 
@@ -23,7 +23,7 @@ A set has to exist, and the role has to be made eligible for it, before any wind
 python3 scripts/grants.py define --route 0 --installation <installation-id>
 ```
 
-Without `--level` this defines every level of the route that has default permissions (`read`, `write` and the API levels `ci`, `logs`, `pr` and `issues`), shows each one, and asks for one confirmation. If the route lists `logs` and you do not want it for this repository, define the others with `--level` instead (see the caution under [API levels](#api-levels)). Other levels are listed as skipped; define those with `--level` and `--permissions`. `--level L` defines one level only.
+Without `--level` this defines every level of the route that has default permissions (`read`, `write` and the API levels `ci`, `logs`, `pr`, `issues` and `merge`), shows each one, and asks for one confirmation. If the route lists `logs` or `merge` and you do not want that level for this repository, define the others with `--level` instead (see the caution under [API levels](#api-levels)). Other levels are listed as skipped; define those with `--level` and `--permissions`. `--level L` defines one level only.
 
 `--route` is the zero-based position of an app route in the operator station's profile. The tool checks that the installation belongs to the repository's owner, prints the set name, repository, permissions and the role that becomes eligible, and waits for `yes`. `--role R` makes a different role eligible; `--permissions name=read|write,...` replaces the default permissions and needs `--level`. Details are in the [server guide](SERVER.md#define-permission-sets).
 
@@ -43,7 +43,7 @@ build-linux 0123456789abcdef0123456789abcdef 2026-12-09T14:02:11Z write on githu
 
 The role and the time come from the server: a machine can only file requests under its own role. Everything after the time was written by the requester. A line marked `MALFORMED` is a record the tool will not act on; deny it. At most 50 requests are shown per role, followed by a count of the rest.
 
-OpenBao does not notify anyone of a new request. Expect the requester to send you the approve command.
+OpenBao does not notify anyone of a new request; the optional [notifier](SERVER.md#notify-the-operator-of-pending-requests) can. Without it, expect the requester to send you the approve command.
 
 ## Approve
 
@@ -170,7 +170,7 @@ No level carries Actions write, checks or statuses write, or `workflows`. Only `
 | --- | --- |
 | `ci` | Standing is reasonable. It only reads, and it carries no log contents. |
 | `issues` | A window is the safer default. Standing is your call: it can create noise but not change code. |
-| `pr` | An approved window. This is the owner's decision until a test against real GitHub shows that a `pr` token cannot merge or enable auto-merge. Only after that may it become standing. |
+| `pr` | An approved window by default. The condition for letting it become standing was a test against real GitHub showing that a `pr` token cannot merge or enable auto-merge; gate 10 showed that on 2026-12-11, so standing `pr` is the owner's decision. |
 | `merge` | Opt-in per repository, and only where GitHub enforces a rule on the default branch: a pull request with one approval, no bypass, stale approvals dismissed on new commits, and approval of the most recent push required. With that rule the owner's approval on GitHub is the gate and standing is reasonable; without it `merge` is the same as unreviewed write. In pilot testing a `merge` token was refused before approval and again after a commit pushed following an approval, and merged only after a fresh approval. Not yet tested: whether an agent's token can approve a pull request that the owner opened. |
 | `logs` | Opt-in per repository, and a window. Do not define it for a repository whose workflows might print a secret. |
 

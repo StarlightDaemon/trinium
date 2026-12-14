@@ -5,8 +5,8 @@
 
 """Copy Trinium snapshots off the server and keep a bounded history, then exit.
 
-Runs on the off-host machine that keeps the copies, from a daily
-timer, as the account trinium-pull. It connects over SSH to the server's
+Runs from a daily timer on the machine that keeps the off-host copies, as the
+account trinium-pull. It connects over SSH to the server's
 trinium-pull account, whose key is restricted on the server to one forced
 command (SERVE below) that streams the current snapshots as a tar archive, so
 this side can only read snapshots. Only ssh and tar are needed on either side.
@@ -29,8 +29,9 @@ The server is not trusted to decide what is kept. A snapshot from it is
 accepted only if it is a regular file named like 20260101T031500Z.snap, at most
 1 day in the future, newer than every copy already held, and a gzip archive
 holding SHA256SUMS (the check backup.sh makes); at most 3 are accepted per run,
-the newest ones (up to --daily on the first run, when nothing is held yet). So a compromised server can add recent copies but can neither
-backdate copies to push out the weekly history nor wipe it with future dates.
+the newest ones (up to --daily on the first run, when nothing is held yet). So a
+compromised server can add recent copies but can neither backdate copies to
+push out the weekly history nor wipe it with future dates.
 An existing copy is never overwritten and other files are never touched. Point
 health.py's backup_dir at --dest so a missed pull is noticed.
 Exit 0 on success, 1 on failure (one line).

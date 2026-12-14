@@ -13,6 +13,7 @@ Subcommands, each safe to re-run:
   check           read-only report of what is present, missing or conflicting
   apply           create whatever check finds missing, in the order of SERVER.md
   operator-token  issue a short-lived token for one operator duty into a new file
+  machine         write one machine role's standing policy and certificate login
 
 The admin token is read without echo and is never taken from arguments or the
 environment. The server address and CA follow scripts/grants.py: the address from

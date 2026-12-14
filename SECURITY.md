@@ -6,7 +6,7 @@ Trinium 1.0 is a pilot release. Production use is on hold until the platform acc
 
 ## Supported versions
 
-Only the latest 1.x release receives fixes. Earlier versions (0.x) are development versions and are not supported.
+Only the current 1.0 line (the `main` branch) receives fixes; nothing is tagged or released yet. Earlier versions (0.x) were development versions and are not supported.
 
 ## Reporting a vulnerability
 

@@ -62,7 +62,7 @@ Inbound to the VM:
 | --- | --- | --- |
 | TCP 8200 | During set-up: the operator station only. After initialization: the operator station, the enrolled client machines `<list, e.g. client-host>`, the health-check host and the notifier host | OpenBao API (client-certificate TLS) |
 | TCP 8201 | nobody | Cluster port; single node |
-| TCP 22 | the operator station, and the agent's host while the operator allows it | Administration |
+| TCP 22 | the operator station, the host that pulls the snapshots (step 3.14), and the agent's host while the operator allows it | Administration and the daily snapshot pull |
 
 Outbound from the VM: TCP 443 to `api.github.com` (token minting), DNS to the LAN resolver, NTP to the LAN time source. Everything else denied. OS updates: either open the Debian mirror for a maintenance window and close it again, or use a LAN apt proxy; the operator chooses.
 
@@ -74,18 +74,18 @@ Set the rules in three places: the network firewall and the Proxmox VM firewall 
 | --- | --- | --- |
 | 3.1 | `python3 -I scripts/provision.py preflight`: UEFI with Secure Boot, TPM 2.0 usable by systemd, no swap, systemd version, clock synchronised, OpenBao version | Agent |
 | 3.2 | Download OpenBao 2.7.3 amd64, run `scripts/verify-server.sh`, install `/usr/local/bin/bao` (server guide step 1) | Agent |
-| 3.3 | Set a GRUB password and remove the installation ISO (section 5). From the 1.0.0 deployment package (checked against the digest table in the [release checklist](../RELEASE-CHECKLIST.md)): `python3 -I scripts/provision.py install --package <dir> --address <ip> --name <dns name>` creates the two accounts and the directories and installs `server.hcl` with this VM's address and name, the units, `backup.sh`, the firewall loader and examples. It never writes a credential and starts nothing; it stops before writing anything if a file already exists with other contents (step 2). Then install the reviewed firewall ruleset as `/etc/nftables.conf` and enable `nftables` and `trinium-egress.timer` | Agent |
+| 3.3 | Set a GRUB password and remove the installation ISO (section 5). From the 1.0.0 deployment package (checked against the digest table in the [release checklist](../RELEASE-CHECKLIST.md)): `python3 -I scripts/provision.py install --package <dir> --address <ip> --name <dns name>` creates the service accounts and the directories and installs `server.hcl` with this VM's address and name, the units, `backup.sh`, the firewall loader and examples. It never writes a credential and starts nothing; it stops before writing anything if a file already exists with other contents (step 2). Then install the reviewed firewall ruleset as `/etc/nftables.conf` and enable `nftables` and `trinium-egress.timer` | Agent |
 | 3.4 | Create the dedicated Trinium CA on the operator station ([appendix B](#appendix-b-key-ceremony-commands-for-the-operator-step-35)); it signs the server request made in step 3.5 | **The operator**, following appendix B (the CA key is a secret) |
 | 3.5 | Seal key ceremony: generate 32 random bytes on a trusted machine, escrow them (section 4), and stream them into `systemd-creds encrypt --with-key=tpm2 --tpm2-pcrs=7 --name=seal-key - /etc/credstore.encrypted/trinium-seal-key` on the VM; encrypt the TLS key the same way under the name `tls-key` (step 3) | **The operator** |
 | 3.6 | `bao operator validate-config`, enable and start `trinium-openbao.service`, check it is listening and sealed-or-uninitialized as expected (step 4) | Agent |
-| 3.7 | `bao operator init` with recovery shares and the bootstrap operator's PGP key; set up the operator login; revoke the root token (step 5) | **The operator** |
+| 3.7 | `bao operator init` with recovery shares (appendix B; no PGP for this one-person pilot, section 8); set up the operator login; revoke the root token (step 5) | **The operator** |
 | 3.8 | Verify and install the plugin, `scripts/bootstrap.py check`/`apply --arch amd64` with an admin token the operator types at the prompt | Agent runs, the operator types the token |
 | 3.9 | GitHub App for the pilot: create it with the least permissions needed, install it on the one pilot repository, protect that repository's main branch | **The operator** |
 | 3.10 | Load the App key: `bao write trinium-github/config app_id=... prv_key=@<file>`, then delete the file (server guide "Configure the App on the mount") | **The operator** |
 | 3.11 | Request limit: `bao write sys/quotas/rate-limit/trinium-requests 'path=trinium/data/requests/*' rate=6 interval=1m` | Agent, with an operator token from the operator |
 | 3.12 | `grants.py define` for the pilot repository; machine role and certificate for client-host (`bootstrap.py machine`) | Agent prepares, **the operator** confirms the prompts |
 | 3.13 | Open the inbound allowlist to the enrolled machines (section 2) | **The operator** |
-| 3.14 | Backups: `backup.sh`, its certificate and timer on the VM (`provision.py install --pull-key <file>` has already made the pull account and its restricted key); on client-host a `trinium-pull` account and group, its SSH key in `/etc/trinium/snapshot-pull.key`, the VM's host key in `/etc/trinium/snapshot-pull.known_hosts` (checked against the fingerprint shown on the VM's console with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), `snapshot-pull.py`, `/etc/trinium/snapshot-pull.conf` and the `trinium-snapshot-pull` timer; the health check's account joins the `trinium-pull` group (section 8) | Agent; **the operator** approves the change on client-host |
+| 3.14 | Backups: `backup.sh`, its certificate and timer on the VM (the pull account exists since step 3.3; once the key below exists, run `provision.py install` again with `--pull-key <public key file>` to install that key with its restriction); on client-host a `trinium-pull` account and group, its SSH key in `/etc/trinium/snapshot-pull.key`, the VM's host key in `/etc/trinium/snapshot-pull.known_hosts` (checked against the fingerprint shown on the VM's console with `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`), `snapshot-pull.py`, `/etc/trinium/snapshot-pull.conf` and the `trinium-snapshot-pull` timer; the health check's account joins the `trinium-pull` group (section 8) | Agent; **the operator** approves the change on client-host |
 | 3.15 | Health check on another host (client-host): `health.py` with its timer, `expected_version` 2.7.3, the backup folder | Agent |
 | 3.16 | Client: install the 1.0.0 package on client-host, enroll, add the route, run `triniumctl doctor`, a read and (with the operator's window approval) one write | Agent; **the operator** approves the window |
 | 3.17 | Pilot checks from the [acceptance guide](ACCEPTANCE.md#pilot-decision): client refusals, a restart, a full power-off and cold boot with no operator present, then a restore rehearsal (section 6) | Agent runs, the operator powers the VM off and on in Proxmox |
@@ -96,7 +96,7 @@ Stop and report on any surprise, as the acceptance guide's stop conditions say.
 
 - **Seal key (32 bytes).** Generated by the operator on a trusted machine, never on the agent's host. Two escrow copies outside the VM and outside Proxmox storage: two removable drives kept apart, as appendix B does it (a password manager that stores binary files can replace one drive). Inside the VM it exists only encrypted by the vTPM, bound to PCR 7. With the escrow copy a new VM can be built and the vault restored from a snapshot; without it, a snapshot cannot be opened. Record the generation ID (`generation-1`) with it.
 - **GitHub App private key.** Downloaded by the operator from GitHub, written into OpenBao from a protected file (step 3.10), then deleted. GitHub keeps only the public half; if it is ever lost, generate a new key at GitHub (server guide "Rotate the App private key").
-- **Recovery shares and root token** are PGP-encrypted at `init` to holders the operator names. For a single-operator installation that can be one holder with a quorum of one, but the shares then need the same care as the seal key escrow.
+- **Recovery shares and root token.** The server guide's general procedure PGP-encrypts them at `init` to holders the operator names. This one-person pilot uses three plain shares kept in three places instead (section 8 and appendix B); they need the same care as the seal key escrow.
 
 ## 5. Backups, and what the virtual TPM does and does not protect
 
@@ -170,8 +170,12 @@ policy_out: DROP
 [IPSET trinium-clients]
 <client, health-check and notifier addresses>
 
+[IPSET trinium-pull]
+<snapshot-pull host address>
+
 [RULES]
 IN ACCEPT -source +trinium-operator -p tcp -dport 22
+IN ACCEPT -source +trinium-pull -p tcp -dport 22
 IN ACCEPT -source +trinium-operator -p tcp -dport 8200
 IN ACCEPT -source +trinium-clients -p tcp -dport 8200
 OUT ACCEPT -p tcp -dport 443
@@ -206,7 +210,7 @@ printf 'basicConstraints=critical,CA:FALSE\nkeyUsage=critical,digitalSignature\n
 ```sh
 openssl x509 -req -in <request>.csr -CA trinium-ca.pem -CAkey <escrow-1>/trinium-ca.key \
   -set_serial 0x$(openssl rand -hex 12) -days 397 -sha256 -extfile server.ext -out <name>.pem   # client.ext for a machine
-openssl verify -CAfile trinium-ca.pem -purpose sslserver -verify_hostname trinium.home.arpa <name>.pem   # -purpose sslclient for a machine
+openssl verify -CAfile trinium-ca.pem -purpose sslserver -verify_hostname trinium.home.arpa <name>.pem   # for a machine: -purpose sslclient and no -verify_hostname
 ```
 
 The extensions are set from these files, never copied from the request, so a request cannot ask for more than it should get.
@@ -244,7 +248,7 @@ Copy `/root/trinium-server.csr` to the operator station (the request is not secr
 bao operator init -recovery-shares=3 -recovery-threshold=2
 ```
 
-It prints three recovery keys and the initial root token, once. Put key 1 in a file on escrow drive 1, key 2 on escrow drive 2, key 3 in the password manager. Use the root token only for steps 3.7 to 3.8 (operator login and bootstrap), then `bao token revoke -self`, and clear the terminal's scrollback. This replaces the PGP example in the server guide for a one-person pilot (section 8).
+It prints three recovery keys and the initial root token, once. Put key 1 in a file on escrow drive 1, key 2 on escrow drive 2, key 3 in the password manager. Use the root token only for step 3.7 (setting up the operator login), then `bao token revoke -self`, and clear the terminal's scrollback. This replaces the PGP example in the server guide for a one-person pilot (section 8).
 
 ## 8. Settled defaults
 
