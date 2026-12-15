@@ -366,7 +366,7 @@ def client_context(cafile=None, cert=None, key=None):
     # Built directly, not with create_default_context, so an inherited
     # SSLKEYLOGFILE cannot export session keys.
     ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_3
     ctx.hostname_checks_common_name = False
     ctx.verify_flags |= ssl.VERIFY_X509_STRICT | ssl.VERIFY_X509_PARTIAL_CHAIN
     if cafile:

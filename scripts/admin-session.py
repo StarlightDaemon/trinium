@@ -79,7 +79,7 @@ def configure():
     # Built directly, as in grants.py: this connection carries recovery keys and a root
     # token, and an inherited TLS debug setting must not be able to export its session keys.
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
-    context.minimum_version = ssl.TLSVersion.TLSv1_2
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
     context.hostname_checks_common_name = False
     context.verify_flags |= ssl.VERIFY_X509_STRICT | ssl.VERIFY_X509_PARTIAL_CHAIN
     try:

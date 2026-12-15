@@ -72,7 +72,7 @@ func connect(c Config, ca, cert, raw []byte) (*session, error) {
 		clear(raw)
 		return nil, ErrIdentity
 	}
-	cfg := &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
+	cfg := &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS13}
 	s := &session{c: c, raw: raw}
 	switch c.Auth {
 	case "cert":

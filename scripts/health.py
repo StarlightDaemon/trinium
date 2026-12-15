@@ -83,6 +83,7 @@ def probe(config):
     """One validated TLS connection: the certificate's end time and the health answer."""
     host = config["address"][len("https://"):]
     context = ssl.create_default_context(cafile=config["ca_file"])
+    context.minimum_version = ssl.TLSVersion.TLSv1_3
     connection = http.client.HTTPSConnection(host, timeout=10, context=context)
     try:
         connection.request("GET", "/v1/sys/health", headers={"Accept": "application/json"})

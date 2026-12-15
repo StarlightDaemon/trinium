@@ -74,10 +74,10 @@ The specification says Trinium must not be presented as production-ready until t
 SHA-256 digests of the 1.1.0 packages built from this tree (two identical builds). No package has been published, so the table is for packages built from this commit: a change to any packaged file, which includes the operator guides and `deploy/openbao`, changes the digests.
 
 ```
-e3a672ecff58dd1bb0dc45130f53fc3cf37a8a489a373c45f4d0a5165daa4faf  trinium-1.1.0-linux-amd64.tar.gz
-47b0e6ba5ee8180840d797e7e23de1b8de0141177bf0b3dd2812086069027228  trinium-1.1.0-linux-arm64.tar.gz
-cb4bbce7ab63de059c75026a1cdb4ebb27b6a69c98c20629e2ad0069b4177619  trinium-1.1.0-openbao-deployment.tar.gz
-abb04ef1c5e2ed0118c7b29750ed5b2fc0d1cacab06abe31e1ed17c726de51c3  trinium-1.1.0-windows-amd64.zip
+28344b034e55bf2e32a9f272f248635ea291aefaabdc23b5e8e079b400684814  trinium-1.1.0-linux-amd64.tar.gz
+1b957bda077f932aac602420ea55a5bb6302b54a87ff85046a4a5cad51ffe045  trinium-1.1.0-linux-arm64.tar.gz
+bdbe80fef9e65989fdeac5ba463b15f832530b36a48f63cc97203b60bf63b808  trinium-1.1.0-openbao-deployment.tar.gz
+668c68b819090462681b1d15fc54121c839ccffc2f150b0b90c472e374c7c522  trinium-1.1.0-windows-amd64.zip
 ```
 
 ### Release work still open

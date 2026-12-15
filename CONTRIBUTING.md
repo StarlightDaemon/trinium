@@ -17,6 +17,14 @@ Build with the pinned Go version (see the [README](README.md#build-and-verify)) 
 python3 -I tests/all.py --bao /absolute/path/to/verified/bao --out /some/output/folder
 ```
 
+That run includes the fuzz tests' fixed examples. To search for new failing input, run one fuzz test at a time for as long as you like:
+
+```sh
+go test -run '^$' -fuzz '^FuzzParse$' -fuzztime 60s ./internal/client
+```
+
+The others are `FuzzRouteValid` and `FuzzAuthority`.
+
 It runs module verification, formatting, vet for Linux, Windows and ARM64, the race tests, the Git context check, ShellCheck, a syntax check of the Python tools, the tool tests, two builds compared byte for byte, and the isolated labs (the lab with the real token plugin runs only with `--plugin`, and ShellCheck is skipped when it is not installed). Nothing in it contacts GitHub or a live server. The `gate8.py` and `gate10.py` harnesses do talk to GitHub and need a disposable test App; do not run them against a repository you care about.
 
 ## Where things go

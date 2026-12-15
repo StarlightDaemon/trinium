@@ -6,6 +6,7 @@ package client
 
 import (
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"encoding/pem"
 	"errors"
@@ -458,5 +459,36 @@ func TestAcquire(t *testing.T) {
 		if _, err := Acquire(t.TempDir(), Config{}, r, lv); err != ErrContext {
 			t.Fatal(lv, err)
 		}
+	}
+}
+
+// A server that offers nothing newer than TLS 1.2 is refused before any
+// request, so no secret is sent over the older protocol.
+func TestRequiresTLS13(t *testing.T) {
+	requests := 0
+	srv := httptest.NewUnstartedServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		requests++
+		io.WriteString(w, login)
+	}))
+	srv.TLS = &tls.Config{MaxVersion: tls.VersionTLS12}
+	srv.StartTLS()
+	defer srv.Close()
+	ca := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: srv.Certificate().Raw})
+	c := Config{Address: srv.URL, Role: "machine", Auth: "approle", Protection: "os", Routes: []Route{appRoute()}}
+	s, err := connect(c, ca, nil, []byte("fixture-secret-id"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer s.close()
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := s.login(ctx); err != ErrBackend {
+		t.Fatalf("login over TLS 1.2: %v", err)
+	}
+	if _, err := s.mint(ctx, appRoute()); err != ErrBackend {
+		t.Fatalf("mint over TLS 1.2: %v", err)
+	}
+	if requests != 0 {
+		t.Fatalf("%d request(s) reached a TLS 1.2 server", requests)
 	}
 }

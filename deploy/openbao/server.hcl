@@ -15,7 +15,7 @@ listener "tcp" {
   tls_cert_file = "/etc/trinium/server.pem"
   tls_key_file = "/run/credentials/trinium-openbao.service/tls-key"
   tls_client_ca_file = "/etc/trinium/client-ca.pem"
-  tls_min_version = "tls12"
+  tls_min_version = "tls13"
 }
 listener "tcp" {
   # Admin listener, reachable only from the server itself. OpenBao 2.5.3 and later
@@ -25,7 +25,7 @@ listener "tcp" {
   address = "127.0.0.1:8210"
   tls_cert_file = "/etc/trinium/server.pem"
   tls_key_file = "/run/credentials/trinium-openbao.service/tls-key"
-  tls_min_version = "tls12"
+  tls_min_version = "tls13"
   disable_unauthed_generate_root_endpoints = false
 }
 seal "static" {

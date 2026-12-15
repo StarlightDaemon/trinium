@@ -14,7 +14,7 @@ case "$keep" in ''|*[!0-9]*) exit 2;; esac
 test "$keep" -ge 1
 tmp=$(mktemp "$STATE_DIRECTORY/.pending.XXXXXXXX")
 trap 'rm -f "$tmp"' EXIT
-status=$(curl -q --fail --silent --show-error --noproxy '*' --proto '=https' --max-time 300 \
+status=$(curl -q --fail --silent --show-error --noproxy '*' --proto '=https' --tlsv1.3 --max-time 300 \
   --cacert "$CONFIGURATION_DIRECTORY/ca.pem" --cert "$CONFIGURATION_DIRECTORY/backup.pem" \
   --key "$CREDENTIALS_DIRECTORY/tls-key" \
   -H 'X-Vault-Inline-Auth-Path: auth/cert/login' \
